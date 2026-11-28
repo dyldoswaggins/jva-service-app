@@ -50,7 +50,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   const run = async (fn, done) => { setMsg(''); try { await fn(); await load(); if (done) actions.say(done) } catch (e) { setMsg(e.message) } }
   const now = () => new Date().toISOString()
 
-  if (!job) return <div className="panel"><button className="btn" onClick={onBack}>← Jobs</button><p className="msg">{msg || 'Loading…'}</p></div>
+  if (!job) return <div className="panel"><button className="btn backbtn" onClick={onBack}>← Jobs</button><p className="msg">{msg || 'Loading…'}</p></div>
 
   const conds = job.job_conditions || []
   const reqs = job.job_requests || []
@@ -381,7 +381,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     return (
       <div className="job wm">
         <div className="actions wm-head">
-          <button type="button" className="btn" onClick={onBack}>← Jobs</button>
+          <button type="button" className="btn backbtn" onClick={onBack}>← Jobs</button>
           <h2 className="grow"><span className="mono">{job.edge_no}</span>{job.client_name ? <> · {job.client_name}</> : null} · {watchLine(job)}</h2>
           {timer}
           <label className="wm-status">Status {statusSelect}</label>
@@ -423,7 +423,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   return (
     <div className="job">
       <div className="actions">
-        <button type="button" className="btn" onClick={onBack}>← Jobs</button>
+        <button type="button" className="btn backbtn" onClick={onBack}>← Jobs</button>
         <h2 className="grow">Job {job.edge_no} · {watchLine(job)}</h2>
         {timer}
         {statusSelect}

@@ -628,3 +628,7 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .staff .wm-nextbtn { min-height: 52px; padding: 12px 26px; font-size: 17px; }
 .staff .handoff-btn { min-height: 56px; padding: 14px 30px; font-size: 18px; }
 .top.staff .btn { font-size: 15px; padding: 8px 14px; min-height: 40px; border-radius: 7px; }
+/* "← Jobs" back button: its own colour so it stands out (Richard, 2026-11-28). Blue, like Emmanuel's tag family; never red/green. */
+.btn.backbtn { background: #2f6f9f; border-color: #2f6f9f; color: #fff; font-weight: 700; }
+.btn.backbtn:hover { background: #255c85; border-color: #255c85; }
+.staff .btn.backbtn { min-height: 46px; padding: 10px 18px; font-size: 16px; }
