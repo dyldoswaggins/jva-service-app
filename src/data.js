@@ -308,6 +308,17 @@ const live = {
     return data
   },
   // Email a job document to the watch service manager (Edge Function send-doc, parts Gmail)
+  // Rolex Service Overview (Richard, 2026-11-28): filed on the job and emailed to the service manager by send-doc
+  async sendServiceOverview(jobId, blob, fileName, submittedBy) {
+    const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ''
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000))
+    const { data, error } = await supabase.functions.invoke('send-doc', { body: { to: 'service_overview', job_id: jobId, pdf: btoa(bin), file_name: fileName, submitted_by: submittedBy || '' } })
+    if (error) {
+      const msg = await error.context?.json?.().then(j => j.error).catch(() => null)
+      throw new Error(msg || error.message)
+    }
+    return data
+  },
   async emailJobDoc(docId, to = 'manager') { // to: 'manager' (service manager) | 'client' (the job's client email)
     const { data, error } = await supabase.functions.invoke('send-doc', { body: { doc_id: docId, to } })
     if (error) {

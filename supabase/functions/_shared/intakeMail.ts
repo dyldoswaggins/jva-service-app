@@ -113,3 +113,22 @@ ${paras.map(p => p === "__ROWS__"
 ${SIG_HTML(logoSize(img))}</div>`;
   return { subject, text, html, inline: img ? [{ filename: "jva-logo.png", content: img, contentType: "image/png", cid: "jvalogo" }] : [] };
 }
+
+// ---- Rolex Service Overview to the service manager (Richard, 2026-11-28): sent when the watchmaker sends the assessment ----
+// Subject: DO NOT REPLY – Rolex Service Overview, <job #>, <client name>, <M ref + model name>, <date>
+export async function serviceOverviewMail({ job, clientName, submittedBy }: { job: any; clientName: string; submittedBy?: string }) {
+  const date = longDate(new Date());
+  const model = modelLine(job);
+  const subject = `${NO_REPLY} – Rolex Service Overview, ` + [job.edge_no, clientName || "Client", model, date].filter(Boolean).join(", ");
+  const rows: [string, string][] = [["Job Number", job.edge_no], ["Client", clientName || "—"], ["Rolex", model || "—"], ["Date", date],
+    ...(submittedBy ? [["Submitted by", submittedBy] as [string, string]] : [])];
+  const text = `Rolex Service Overview\n\n` + rows.map(([k, v]) => `${k}: ${v}`).join("\n") +
+    `\n\nThe watchmaker has sent the assessment: the Rolex Service Overview is attached and filed under the job's Documents. The estimate can now be prepared.\n\n--\n${SIG_LINES.join("\n")}\n\n${NOT_MONITORED}`;
+  const img = await logoBytes();
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#14232b">
+<p style="font-size:16px;font-weight:bold;margin:0 0 12px">Rolex Service Overview</p>
+<table style="border-collapse:collapse;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:3px 16px 3px 0;color:#5f6b70;white-space:nowrap">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table>
+<p style="margin:12px 0 24px">The watchmaker has sent the assessment: the Rolex Service Overview is attached and filed under the job's Documents. The estimate can now be prepared.</p>
+${SIG_HTML(logoSize(img))}</div>`;
+  return { subject, text, html, inline: img ? [{ filename: "jva-logo.png", content: img, contentType: "image/png", cid: "jvalogo" }] : [] };
+}

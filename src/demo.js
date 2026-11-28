@@ -244,6 +244,11 @@ export function makeDemo() {
       return [...s.parts.values()].filter(p => !p.archived && ((d.length >= 4 && String(p.fits || '').replace(/\D/g, ' ').split(' ').includes(d)) || (p.cal && cals.includes(p.cal))))
         .map(p => ({ rmc: p.rmc, name: p.name, cat: p.cat, retail: p.retail ?? null })).slice(0, 200)
     },
+    async sendServiceOverview(jobId, blob, fileName) { // demo: filed on the job, no email
+      const s = await load(), j = s.jobs.find(x => x.id === jobId)
+      const d = { id: crypto.randomUUID(), kind: 'other', label: 'Rolex Service Overview', file_name: fileName, content_type: 'application/pdf', _blob: blob, at: new Date().toISOString() }
+      j.job_docs.push(d); return { ok: true, doc_id: d.id, emailed: false, error: 'demo: not emailed' }
+    },
     async loadSettings() {
       const s = await load()
       s.settings = s.settings || {

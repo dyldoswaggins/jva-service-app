@@ -359,8 +359,12 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     const next = steps[idx + 1]
     const stage = jobStage(job)
     // Next step button, big and solid, at the top (Now line) and the bottom of each step (Richard, 2026-11-28)
-    const nextBtn = next && next[0] !== 'records' ? <button type="button" className="btn solid wm-nextbtn" onClick={() => { setTab(next[0]); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next: {next[1]} →</button> : null
-    const sendIt = <SendAssessment job={job} userId={userId} who={who} actions={actions} onChange={load} />
+    // Timing & QC opens only once the assessment is sent to the service manager (Richard, 2026-11-28)
+    const locked = k => k === 'timing' && job.status === 'Estimate' && !job.assessed_at
+    const nextBtn = next && next[0] !== 'records' ? (locked(next[0])
+      ? <button type="button" className="btn solid wm-nextbtn" disabled title="Send to service manager first (step Parts)">Send to service manager first</button>
+      : <button type="button" className="btn solid wm-nextbtn" onClick={() => { setTab(next[0]); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next: {next[1]} →</button>) : null
+    const sendIt = <SendAssessment job={job} userId={userId} who={who} actions={actions} onChange={load} allParts={allParts} />
     return (
       <div className="job wm">
         <div className="actions wm-head">
@@ -374,7 +378,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         <div className={'stageline wm-stagebar' + (stage.who === 'watchmaker' ? ' mine' : '')}><span className="grow"><span className="msg">Now:</span> <b>{stage.label}</b></span>{nextBtn}</div>
         <div className="wm-steps" role="tablist">
           {steps.map(([k, label, done], i) => (
-            <button key={k} type="button" role="tab" aria-selected={step === k} data-done={done || undefined} data-now={k === at || undefined} onClick={() => setTab(k)}>
+            <button key={k} type="button" role="tab" aria-selected={step === k} data-done={done || undefined} data-now={k === at || undefined} disabled={locked(k)} title={locked(k) ? 'Send to service manager first (step Parts)' : undefined} onClick={() => setTab(k)}>
               <span className="n">{done ? '✓' : k === 'records' ? '•' : i + 1}</span>{label}
             </button>
           ))}

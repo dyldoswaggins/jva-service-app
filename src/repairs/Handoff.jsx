@@ -1,14 +1,30 @@
 import { useState } from 'react'
 import { api } from '../data.js'
 import { benchPrompts, finishBlockers, fmtTime } from '../rules.js'
+import { makeServiceOverview, serviceOverviewFileName } from '../docs/serviceOverview.js'
 
 // Chain of service (Richard, 2026-11-28): the watchmaker hands the job back to the service manager twice.
 // 1. after the assessment ("Send to service manager": jobs.assessed_at), 2. after the repair ("Service done": completed_at + Done).
-export function SendAssessment({ job, userId, who, actions, onChange }) {
+export function SendAssessment({ job, userId, who, actions, onChange, allParts }) {
+  const [busy, setBusy] = useState(false)
   const pending = benchPrompts(job) // the WSR check is the service manager's
   const work = (job.job_parts || []).filter(l => l.state === 'active' && l.kind !== 'ctr_kit').length + (job.extra_lines || []).length
   const run = async (fields, text, undo) => {
     try { await api.updateJob(job.id, fields); await onChange(); actions.say(text, undo && (async () => { await api.updateJob(job.id, undo); await onChange() })) } catch (e) { actions.say(e.message) }
+  }
+  // Send: the Rolex Service Overview is made, filed on the job and emailed to the service manager, then the job is marked sent
+  const send = async () => {
+    setBusy(true)
+    let note = ''
+    try {
+      const submittedBy = job.assigned_to || (userId ? who(userId) : '') || ''
+      const partNames = new Map([...(allParts?.values?.() || [])].map(p => [p.id, p.name]))
+      const pdf = await makeServiceOverview({ job, clientName: job.client_name || '', submittedBy, partNames })
+      const r = await api.sendServiceOverview(job.id, pdf, serviceOverviewFileName(job), submittedBy)
+      note = r?.emailed ? ' · Rolex Service Overview emailed and filed' : ` · Rolex Service Overview filed${r?.error ? ` (${r.error})` : ''}`
+    } catch (e) { note = ` · Rolex Service Overview not sent: ${e.message}` }
+    await run({ assessed_at: new Date().toISOString(), assessed_by: userId || null }, `${job.edge_no} sent to the service manager${note}`, { assessed_at: null, assessed_by: null })
+    setBusy(false)
   }
   if (job.assessed_at) return (
     <section className="panel handoff done">
@@ -24,11 +40,11 @@ export function SendAssessment({ job, userId, who, actions, onChange }) {
         <li>{work ? '✓' : '•'} Parts and work chosen <span className="msg">({work ? `${work} line${work === 1 ? '' : 's'} beyond the CTR kit` : 'none beyond the CTR kit; fine if nothing else is needed'})</span></li>
       </ul>
       <div className="actions">
-        <button type="button" className="btn solid" disabled={pending > 0}
-          onClick={() => run({ assessed_at: new Date().toISOString(), assessed_by: userId || null }, `${job.edge_no} sent to the service manager for the estimate`, { assessed_at: null, assessed_by: null })}>
-          Send to service manager →</button>
+        <button type="button" className="btn solid" disabled={pending > 0 || busy} onClick={send}>
+          {busy ? 'Sending…' : 'Send to service manager →'}</button>
         {pending > 0 && <span className="msg">Answer the prompts above first.</span>}
       </div>
+      <p className="msg">Sends the Rolex Service Overview to the service manager by email and files it under the job's Documents.</p>
     </section>
   )
 }

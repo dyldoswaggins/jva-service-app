@@ -6,7 +6,7 @@
 //          SERVICE_MANAGER_EMAIL (where documents go).
 import nodemailer from "npm:nodemailer@6";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { intakeClientMail, intakeStaffMail } from "../_shared/intakeMail.ts";
+import { intakeClientMail, intakeStaffMail, serviceOverviewMail } from "../_shared/intakeMail.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const svc = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -17,13 +17,44 @@ const KIND = { vintage_fee: "Vintage Analysis Fee form", immediate_proceed: "Rol
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { doc_id, doc_ids, to: target, pending } = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => ({}));
+    const { doc_id, doc_ids, to: target, pending } = body;
     const toClient = target === "client"; // the client's own copy (email given at intake), else the service manager
 
     // Act as the signed-in person: RLS decides whether they may see this document
     const auth = req.headers.get("Authorization") || "";
     const user = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { ...(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(auth) ? { Authorization: auth } : {}), "x-app-role": req.headers.get("x-app-role") || "" } } });
     const { data: role } = await user.rpc("app_role");
+
+    // { to: "service_overview", job_id, pdf (base64), file_name, submitted_by } (Admin or Watchmaker, Richard 2026-11-28): the watchmaker's
+    // Rolex Service Overview, made in the browser when the assessment is sent. Filed on the job's Documents (client data: Admin /
+    // Sales only, so the watchmaker can't open it afterwards) and emailed to the service manager.
+    if (target === "service_overview") {
+      if (!["admin", "watchmaker"].includes(role)) return json({ error: "Only a watchmaker or Admin can send the service overview" }, 403);
+      const { job_id, pdf, file_name, submitted_by } = body;
+      if (!job_id || typeof pdf !== "string" || pdf.length > 8_000_000) return json({ error: "Missing report" }, 400);
+      const { data: job } = await svc.from("jobs").select("id, edge_no, watch_ref, watch_name, intake_at").eq("id", job_id).single();
+      if (!job) return json({ error: "Job not found" }, 404);
+      const { data: c } = await svc.from("job_clients").select("name").eq("job_id", job_id).maybeSingle();
+      const bytes = Uint8Array.from(atob(pdf), ch => ch.charCodeAt(0));
+      const name = String(file_name || `JVA-${job.edge_no}-Rolex-Service-Overview.pdf`).replace(/[^\w.-]/g, "_");
+      const path = `${job_id}/${Date.now()}-${name}`;
+      const up = await svc.storage.from("job-docs").upload(path, bytes, { contentType: "application/pdf" });
+      if (up.error) return json({ error: up.error.message }, 500);
+      const { data: who } = await user.auth.getUser();
+      const { data: doc, error: insErr } = await svc.from("job_docs").insert({ job_id, kind: "other", label: "Rolex Service Overview", file_path: path, file_name: name,
+        content_type: "application/pdf", has_client_data: true, by_user: who?.user?.id ?? null }).select("id").single();
+      if (insErr) return json({ error: insErr.message }, 500);
+      const gmail = Deno.env.get("GMAIL_USER"), pass = Deno.env.get("GMAIL_APP_PASSWORD"), mgr = (Deno.env.get("SERVICE_MANAGER_EMAIL") || "").trim();
+      if (!gmail || !pass || !mgr) return json({ ok: true, doc_id: doc.id, emailed: false, error: "Filed under Documents; email isn't connected yet" });
+      const m = await serviceOverviewMail({ job, clientName: c?.name || "", submittedBy: submitted_by || "" });
+      const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: gmail, pass } });
+      await transport.sendMail({ from: `"J. Vair Timepiece Service Department" <${gmail}>`, to: mgr, subject: m.subject, text: m.text, html: m.html,
+        attachments: [{ filename: name, content: bytes, contentType: "application/pdf" }, ...m.inline] });
+      await svc.from("job_docs").update({ emailed_at: new Date().toISOString(), emailed_to: mgr, emailed_by: who?.user?.id ?? null }).eq("id", doc.id);
+      return json({ ok: true, doc_id: doc.id, emailed: true });
+    }
+
     if (!["admin", "sales"].includes(role)) return json({ error: "Only Admin or Sales can email documents" }, 403);
 
     // { to: "check" } (Admin): which email settings are filled in — yes/no only, never the values; sends nothing (Richard, 2026-11-27)
