@@ -197,7 +197,7 @@ function Needs({ jobs, byId, actions, reload }) {
     const p = byId.get(l.part_id), stock = p?.qty || 0
     if (!j.stock_taken_at) { const d = demand.get(l.part_id) || 0; return d > stock ? { order: true, text: `${num(stock)} in stock for ${num(d)} needed on estimates · order ${num(d - stock)}` } : { text: `✓ in stock (${num(stock)})`, ok: true } }
     if (l.short_qty > 0) return { order: true, text: `${l.short_qty} short · order`, fill: stock > 0 }
-    if (l.picked_at) return { text: `✓ Picked${l.received_at ? ' (received)' : ''}`, ok: true, can: true }
+    if (l.picked_at) return { text: `✓ Picked${l.picked_by_name ? ` · ${l.picked_by_name}` : ''}${l.received_at ? ' (received)' : ''}`, ok: true, can: true }
     if (l.received_at) return { text: `Received ${fmtTime(l.received_at)} · to pick`, pick: true, can: true }
     return { text: '✓ Taken from stock · to pick', ok: true, can: true }
   }
@@ -262,7 +262,7 @@ function ToPick({ jobs, byId, actions, reload }) {
   }
   const row = ({ j, l }) => { const p = byId.get(l.part_id); const st = jobPartsState(j); return (
     <tr key={l.id} className={l.picked_at ? 'picked' : ''}>
-      <td><label className="picktick"><input type="checkbox" checked={!!l.picked_at} disabled={busy === l.id} onChange={e => tick(l, e.target.checked)} aria-label={`Picked ${l.rmc} for ${j.edge_no}`} /> {l.picked_at ? '✓ Picked' : 'Picked'}</label></td>
+      <td><label className="picktick"><input type="checkbox" checked={!!l.picked_at} disabled={busy === l.id} onChange={e => tick(l, e.target.checked)} aria-label={`Picked ${l.rmc} for ${j.edge_no}`} /> {l.picked_at ? `✓ Picked${l.picked_by_name ? ` · ${l.picked_by_name}` : ''}` : 'Picked'}</label></td>
       <td><b className="mono">{j.edge_no}</b>{j.client_name ? ` · ${j.client_name}` : ''}<div className="msg">{watchLine(j)}{j.assigned_to ? ` · ${j.assigned_to}` : ''}</div></td>
       <td className="mono b">{l.rmc}</td><td className="d" title={p?.name}>{p?.name}</td><td className="r">{l.received_qty || l.qty}</td><td>{locStr(p) || '–'}</td>
       <td className="msg">Received {fmtTime(l.received_at)}{l.picked_at ? ` · picked ${fmtTime(l.picked_at)}` : ''}</td>

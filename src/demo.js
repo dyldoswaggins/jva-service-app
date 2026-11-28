@@ -356,6 +356,7 @@ export function makeDemo() {
       const s = await load()
       for (const j of s.jobs) { const l = (j.job_parts || []).find(x => x.id === lineId); if (!l) continue
         l.picked_at = on ? new Date().toISOString() : null
+        l.picked_by_name = on ? (new URLSearchParams(location.search).get('role') === 'admin' ? 'Richard' : j.assigned_to || 'Watchmaker') : null
         if (on && j.status === 'In Service - Waiting for Parts' && !(j.job_parts || []).some(x => x.state === 'active' && (x.short_qty > 0 || (x.received_at && !x.picked_at)))) j.status = 'In Service'
         return j.status }
     },
