@@ -385,10 +385,12 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         </div>
         {top}
         {/* Watch section first, the same as the Service Manager's job sheet (Richard, 2026-11-28) */}
-        {step === 'overview' && <><WatchFields job={job} save={saveField} disabled={!can.status} />{serviceInfo}{overview}</>}
+        {step === 'overview' && <><WatchFields job={job} save={saveField} disabled={!can.status} />{serviceInfo}</>}
         {step === 'assess' && <>
           {prompts || <p className="flagline good">WSR check, intake conditions and client requests: all answered.</p>}
           {analysis}
+          {/* Service overview (handling, exclusions, pre-cleaning, remarks) above the work, in Assess (Richard, 2026-11-28) */}
+          {overview}
           {assessment}
           {job.status === 'Estimate' && (inHouse ? <p className="msg">Next: choose the parts (step Parts), then send it to the service manager.</p> : sendIt)}
         </>}

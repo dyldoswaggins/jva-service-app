@@ -245,6 +245,16 @@ const live = {
     return data.signedUrl
   },
   // ---------- CTR kits + parts on jobs ----------
+  // Parts used on other jobs for the same watch reference (suggestions on the Parts step, Richard 2026-11-28): part id → times used
+  async partsUsedOnModel(ref, exceptJobId) {
+    const r = String(ref || '').trim().toUpperCase()
+    if (!r) return {}
+    const { data, error } = await supabase.from('job_parts').select('part_id, job_id, kind, jobs!inner(watch_ref)').eq('jobs.watch_ref', r).neq('kind', 'ctr_kit').limit(1000)
+    if (error) return {}
+    const out = {}
+    for (const l of data || []) if (l.job_id !== exceptJobId) out[l.part_id] = (out[l.part_id] || 0) + 1
+    return out
+  },
   async loadKit(family) {
     const { data, error } = await supabase.from('ctr_kit_items').select('*').eq('family', family)
     if (error) throw error

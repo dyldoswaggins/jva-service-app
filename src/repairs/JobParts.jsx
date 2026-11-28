@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../data.js'
-import { ORDER_LIMIT, fitsModel, locStr, money, num, termsFor } from '../rules.js'
+import { ORDER_LIMIT, fitsModel, locStr, modelId, money, num, termsFor } from '../rules.js'
 import { isBacked } from '../docs/lines.js'
 
 const KIND = { ctr_kit: 'CTR kit', in_ctr: 'In CTR', upgrade: 'Upgrade', billable: 'Billable' }
@@ -30,6 +30,9 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
   const taken = !!job.stock_taken_at
 
   useEffect(() => { if (fam) api.loadKit(fam).then(setKit).catch(() => setKit([])); else setKit([]) }, [fam])
+  // Suggested for this watch (Richard, 2026-11-28): parts used before on the same reference + parts linked to the model or calibre
+  const [used, setUsed] = useState({})
+  useEffect(() => { api.partsUsedOnModel(job.watch_ref, job.id).then(setUsed).catch(() => setUsed({})) }, [job.watch_ref, job.id])
 
   // CTR kit loads by itself for the watchmaker: nothing to enter
   useEffect(() => {
@@ -68,6 +71,23 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, q, kit, allParts, model.ref, model.cal])
 
+  const suggested = useMemo(() => {
+    const m = models?.get?.(modelId(job.watch_ref || '-'))
+    const mm = { ref: job.watch_ref || '', cal: [job.calibre, m?.cal].filter(Boolean).join(',') }
+    const onIt = new Set(lines.map(l => l.part_id))
+    const out = []
+    for (const p of allParts.values()) {
+      if (p.archived || onIt.has(p.id)) continue
+      const n = used[p.id] || 0, fits = mm.ref && fitsModel(p, { ref: mm.ref, cal: '' }), cal = !!p.cal && mm.cal.split(',').includes(p.cal)
+      if (!n && !fits && !cal) continue
+      out.push({ part: p, n, score: n * 100 + (fits ? 10 : 0) + (cal ? 1 : 0),
+        hint: [n ? `★ used ${n}× on ${mm.ref}` : null, fits && !n ? `fits ${mm.ref}` : null, cal && !n && !fits ? `calibre ${p.cal}` : null].filter(Boolean).join(' · ') })
+    }
+    return out.sort((a, b) => b.score - a.score || (b.part.used || 0) - (a.part.used || 0))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allParts, used, job.watch_ref, job.calibre, lines.length, models])
+  const addSuggested = o => { setTab('search'); setQ(''); const kind = ['Case', 'Bracelet', 'Display'].includes(o.part.cat) ? 'billable' : 'in_ctr'; const component = componentFor(o.part)
+    setPick({ part: o.part, kind, source: 'dropdown', qty: 1, component, condition: confirmed.find(c => c.component === component)?.term || '', required: 'required', reason: '' }) }
   const choose = o => {
     const kind = tab === 'search' ? (['Case', 'Bracelet', 'Display'].includes(o.part.cat) ? 'billable' : 'in_ctr') : tab
     const component = componentFor(o.part)
@@ -181,6 +201,25 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
             <label key={l.id} className="tog"><input type="checkbox" checked={!!p?.reorder_req}
               onChange={async e => { await api.requestReorder(l.part_id, e.target.checked); onChange() }} /> {l.rmc} {p?.name} (stock {p?.qty ?? 0})</label>
           ) })}
+        </div>
+      )}
+
+      {can.bench && !tab && (
+        <div className="subpanel suggested">
+          <b>Suggested for this watch</b> <span className="msg">{job.watch_ref ? `M${String(job.watch_ref).replace(/^M/i, '')}` : 'set the model number'}{job.calibre ? ` · calibre ${job.calibre}` : ''} · parts used before on this model, then parts linked to it</span>
+          {suggested.length ? (
+            <table className="imp"><tbody>
+              {suggested.slice(0, 15).map(o => (
+                <tr key={o.part.id}>
+                  <td className="mono b">{o.part.rmc}</td><td className="d" title={o.part.name}>{o.part.name}</td><td className="msg">{o.hint}</td>
+                  <td className="r">{o.part.qty ?? 0}{locStr(o.part) ? <span className="loc">{locStr(o.part)}</span> : ''}</td>
+                  <td>{(o.part.qty ?? 0) < 1 ? <b className="tag warn">Order</b> : ''}</td>
+                  <td><button type="button" className="btn" onClick={() => addSuggested(o)}>Add</button></td>
+                </tr>
+              ))}
+            </tbody></table>
+          ) : <p className="msg">Nothing linked to this model or calibre yet. Use + Add → Search; every part added to a job is linked to its model for next time.</p>}
+          {suggested.length > 15 && <p className="msg">+ {suggested.length - 15} more: + Add → Search.</p>}
         </div>
       )}
 

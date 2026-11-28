@@ -293,6 +293,7 @@ export function makeDemo() {
     },
     async uploadJobPhoto(jobId, blob, label) { const s = await load(); const j = s.jobs.find(x => x.id === jobId); (j.job_photos = j.job_photos || []).push({ id: crypto.randomUUID(), label, _blob: blob, at: new Date().toISOString() }) },
     async photoUrl(photo) { return URL.createObjectURL(photo._blob) },
+    async partsUsedOnModel(ref, exceptJobId) { const s = await load(), out = {}; for (const j of s.jobs || []) if (j.id !== exceptJobId && String(j.watch_ref || '').toUpperCase() === String(ref || '').toUpperCase()) for (const l of j.job_parts || []) if (l.kind !== 'ctr_kit') out[l.part_id] = (out[l.part_id] || 0) + 1; return out },
     async loadKit(family) { const k = (await import('../data/ctr_kits.json')).default; return k.filter(x => x.family === family) },
     async buildKit(jobId) {
       const s = await load(), j = s.jobs.find(x => x.id === jobId)
