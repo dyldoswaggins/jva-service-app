@@ -353,6 +353,8 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     const idx = steps.findIndex(s => s[0] === step)
     const next = steps[idx + 1]
     const stage = jobStage(job)
+    // Next step button, big and solid, at the top (Now line) and the bottom of each step (Richard, 2026-11-28)
+    const nextBtn = next && next[0] !== 'records' ? <button type="button" className="btn solid wm-nextbtn" onClick={() => { setTab(next[0]); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next: {next[1]} →</button> : null
     const sendIt = <SendAssessment job={job} userId={userId} who={who} actions={actions} onChange={load} />
     return (
       <div className="job wm">
@@ -364,7 +366,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         </div>
         <p className="msg wm-sub"><WmTag name={job.assigned_to} names={wmNames} /> {[job.service_type, job.classification].filter(Boolean).join(' · ')} · serial {job.serial || '—'} · taken in {fmtDate(String(job.intake_at).slice(0, 10))}
           {pending > 0 && !direct ? <> · <b className="tag warn">{pending} to confirm</b></> : ''}</p>
-        <p className={'stageline' + (stage.who === 'watchmaker' ? ' mine' : '')}><span className="msg">Now:</span> <b>{stage.label}</b></p>
+        <div className={'stageline wm-stagebar' + (stage.who === 'watchmaker' ? ' mine' : '')}><span className="grow"><span className="msg">Now:</span> <b>{stage.label}</b></span>{nextBtn}</div>
         <div className="wm-steps" role="tablist">
           {steps.map(([k, label, done], i) => (
             <button key={k} type="button" role="tab" aria-selected={step === k} data-done={done || undefined} data-now={k === at || undefined} onClick={() => setTab(k)}>
@@ -386,7 +388,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         {step === 'records' && <>{watchDetails}{filed}</>}
         {next && next[0] !== 'records' && (
           <div className="actions wm-next"><span className="grow" />
-            <button type="button" className="btn" onClick={() => { setTab(next[0]); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next: {next[1]} →</button>
+            {nextBtn}
           </div>
         )}
       </div>

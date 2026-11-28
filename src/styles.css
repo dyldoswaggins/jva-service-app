@@ -580,3 +580,6 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .benchsearch { width: 300px; max-width: 100%; padding: 8px 10px; border-radius: 6px; }
 .searchcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
 .searchcards .jcard { margin: 0; }
+.wm-stagebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.wm-nextbtn { min-height: 48px; padding: 10px 22px; font-size: 16px; font-weight: 700; border-radius: 8px; }
+.wm-next .wm-nextbtn { min-width: 220px; }
