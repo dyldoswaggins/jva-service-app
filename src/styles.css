@@ -612,3 +612,19 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 /* hr box (day 4) and s/d box the same width as the State / Difference boxes above (Richard, 2026-11-28) */
 .timing .prrow .unitbox, .timing .dailyrow .unitbox { width: 64px; box-sizing: border-box; padding-right: 6px; }
 .timing .prrow .unitbox input, .timing .dailyrow .unitbox input { width: 100%; min-width: 0; padding-left: 4px; padding-right: 2px; }
+/* Bigger tabs and buttons for the Service Manager and watchmakers (Richard, 2026-11-28). Sales intake has its own sizes. */
+.staff .views { gap: 6px; margin-bottom: 14px; }
+.staff .views button { font-size: 16px; padding: 10px 20px; min-height: 46px; border-radius: 8px; }
+.staff .btn { font-size: 15px; padding: 9px 16px; min-height: 42px; border-radius: 7px; }
+.staff .sav-top .btn, .staff .sav .btn { font-size: 15px; padding: 9px 16px; }
+.staff .sav .btn.small { font-size: 14px; padding: 7px 12px; min-height: 36px; }
+.staff .btn.big { font-size: 17px; padding: 12px 22px; min-height: 50px; }
+.staff .prompt .btn { min-height: 44px; padding: 10px 16px; font-size: 15px; }
+.staff .sav-tabs { gap: 6px; }
+.staff .sav-tabs button { font-size: 17px; padding: 12px 22px; min-height: 50px; }
+.staff .wm-steps { gap: 8px; }
+.staff .wm-steps button { min-height: 52px; font-size: 16px; padding: 8px 18px 8px 10px; border-radius: 26px; }
+.staff .wm-steps button .n { width: 30px; height: 30px; font-size: 14px; }
+.staff .wm-nextbtn { min-height: 52px; padding: 12px 26px; font-size: 17px; }
+.staff .handoff-btn { min-height: 56px; padding: 14px 30px; font-size: 18px; }
+.top.staff .btn { font-size: 15px; padding: 8px 14px; min-height: 40px; border-radius: 7px; }

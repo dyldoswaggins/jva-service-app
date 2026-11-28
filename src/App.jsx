@@ -45,16 +45,16 @@ function OpenStart() {
   return signIn ? <SignIn /> : <RolePicker onSignIn={() => setSignIn(true)} />
 }
 
-function Shell({ children, right }) {
+function Shell({ children, right, staff = false }) {
   return (
     <>
-      <header className="top">
+      <header className={`top${staff ? ' staff' : ''}`}>
         <div className="wrap top-in">
           <h1><small>J. Vair Anderson</small>Watch service</h1>
           {right}
         </div>
       </header>
-      <main className="wrap page">{children}</main>
+      <main className={`wrap page${staff ? ' staff' : ''}`}>{children}</main>
     </>
   )
 }
@@ -189,7 +189,7 @@ function Workshop({ session, openRole }) {
     )
 
   return (
-    <Shell right={totals}>
+    <Shell right={totals} staff>
       {loadError && <p className="msg warn">Couldn't load the parts list: {loadError}</p>}
       {!parts && !loadError && <p className="msg">Loading the parts list…</p>}
       {parts && (

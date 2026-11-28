@@ -423,3 +423,4 @@ Cut-over: freeze counts in the artifact, re-export, import, switch. Keep the art
 | 2026-11-28 | Timing analysis (Richard): Actual daily rate on one row like the paper form: date, time, "Actual daily rate: (average difference)" under Position, wide s/d box across State and Difference. |
 | 2026-11-28 | Timing analysis (Richard): Actual daily rate row = label + s/d box under Difference only (date and time boxes removed from it); day 4 Power Reserve stays below on its own. |
 | 2026-11-28 | Timing analysis (Richard): the hr box (day 4) lines up with the State boxes and the s/d box with the Difference boxes (same width). |
+| 2026-11-28 | Bigger tabs and buttons for the Service Manager and watchmakers (Richard): main tabs 46 px / 16 pt, buttons 42 px / 15 pt, SAV job tabs 50 px, watchmaker step tabs 52 px, Next 52 px, handoff buttons 56 px (`.staff` on the app shell, styles.css). Sales intake unchanged. |
