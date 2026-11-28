@@ -123,10 +123,9 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
                 <td><input type="time" value={s.obs[i].time} onChange={e => setObs(i, 'time', e.target.value)} /></td><td>{o}</td>
                 <td className="r">{inp(s.obs[i].state, v => setObs(i, 'state', v))}</td><td className="r">{i ? inp(s.obs[i].diff, v => setObs(i, 'diff', v)) : '—'}</td></tr>
             ))}
-              <tr className="dailyrow"><td /><td><input type="date" aria-label="Daily rate date" value={s.dailyAt?.date || ''} onChange={e => setS({ ...s, dailyAt: { ...s.dailyAt, date: e.target.value } })} /></td>
-                <td><input type="time" aria-label="Daily rate time" value={s.dailyAt?.time || ''} onChange={e => setS({ ...s, dailyAt: { ...s.dailyAt, time: e.target.value } })} /></td>
-                <td><b>Actual daily rate:</b> <span className="msg">(average difference)</span></td>
-                <td className="r" colSpan={2}>{unit(s.daily, v => setS({ ...s, daily: v }), 's/d', calc.daily != null ? String(calc.daily) : '')}</td></tr>
+              <tr className="dailyrow"><td /><td /><td />
+                <td colSpan={2}><b>Actual daily rate:</b> <span className="msg">(average difference)</span></td>
+                <td className="r">{unit(s.daily, v => setS({ ...s, daily: v }), 's/d', calc.daily != null ? String(calc.daily) : '')}</td></tr>
               <tr className="gaprow" aria-hidden="true"><td colSpan={6} /></tr>
               <tr className="prrow"><td>4</td><td><input type="date" value={s.pr.date} onChange={e => setS({ ...s, pr: { ...s.pr, date: e.target.value } })} /></td>
                 <td><input type="time" value={s.pr.time} onChange={e => setS({ ...s, pr: { ...s.pr, time: e.target.value } })} /></td><td>Power Reserve</td>

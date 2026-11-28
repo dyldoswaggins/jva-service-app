@@ -609,5 +609,3 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .timing .gaprow td { height: 18px; border: 0 !important; background: transparent !important; padding: 0; }
 .timing .prrow td { border-top: 1px solid var(--line); }
 .timing .dailyrow td { border-top: 1px solid var(--line); }
-.timing .dailyrow .unitbox { width: 100%; max-width: 260px; }
-.timing .dailyrow .unitbox input { width: 100%; }
