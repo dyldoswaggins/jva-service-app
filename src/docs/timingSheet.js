@@ -1,7 +1,7 @@
 // Printed Rolex TIMING ANALYSIS (Ref. E6220-11) from the watchmaker's entries: same fields and order as Rolex's paper form.
 // Workshop + archive only.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import { OBS, POSITIONS } from '../repairs/JobTiming.jsx'
+import { AMP0, AMP24, OBS, POSITIONS } from '../repairs/JobTiming.jsx'
 
 export async function makeTimingSheet({ sheet: s }) {
   const pdf = await PDFDocument.create()
@@ -23,7 +23,7 @@ export async function makeTimingSheet({ sheet: s }) {
   for (const [side, x0] of [[0, L], [1, 312]]) {
     let x = x0; ['Position', side ? 'Rate at 0 hr' : 'Rate at 24 hr', 'Amplitude (°)'].forEach((h, i) => { box(x, y, cw[i], 22); t(x + 4, y + 8, h, { font: bold, size: 8.5 }); x += cw[i] })
     POSITIONS.forEach((p, r) => { let xx = x0; const yy = y - 22 * (r + 1); const v = s.pos[r] || {}
-      ;[p, side ? v.r0 : v.r24, side ? v.a0 : v.a24].forEach((val, i) => { box(xx, yy, cw[i], 22); t(xx + 4, yy + 7, val, { size: i ? 11 : 8.5 }); xx += cw[i] }) })
+      ;[p, side ? v.r0 : v.r24, side ? (AMP0.includes(p) ? v.a0 : '') : (AMP24.includes(p) ? v.a24 : '')].forEach((val, i) => { box(xx, yy, cw[i], 22); t(xx + 4, yy + 7, val, { size: i ? 11 : 8.5 }); xx += cw[i] }) })
   }
   y -= 22 * 6 + 14
   box(L, y, R - L, 22); t(L + 6, y + 12, '1st criterion:', { font: bold, size: 9 }); t(L + 6, y + 3, '(difference between minimum and maximum rate values)', { size: 7.5, color: grey }); t(R - 60, y + 7, s.c1 ?? '', { size: 12 })

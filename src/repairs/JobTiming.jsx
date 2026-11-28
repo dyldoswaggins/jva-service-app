@@ -7,6 +7,8 @@ import { makeTimingSheet } from '../docs/timingSheet.js'
 // 1st criterion = max − min of all rates; 2nd criterion = average rate at 0 hr; actual daily rate = average of the 4-day differences.
 // Order (Richard, 2026-11-28): Crown down, Crown left, Crown up. Sheets saved before that (no v) had Crown left first: normSheet() swaps them.
 export const POSITIONS = ['Crown down', 'Crown left', 'Crown up', 'Dial up', 'Dial down']
+// Amplitude only where it is measured (Richard, 2026-11-28): at 24 hr Crown down; at 0 hr Crown down and Dial up
+export const AMP24 = ['Crown down'], AMP0 = ['Crown down', 'Dial up']
 export const normSheet = s => (!s || s.v >= 2 ? s : { ...s, v: 2, pos: s.pos ? [s.pos[1], s.pos[0], ...s.pos.slice(2)] : s.pos })
 // Day 1 Crown left, day 3 Dial up (Richard, 2026-11-28; was Dial up / Crown up)
 export const OBS = ['Manual winding maximum (0 hr)', 'Crown left / 24 hr', 'Cyclostock / 24 hr', 'Dial up / 24 hr']
@@ -105,8 +107,8 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
           <table className="imp">
             <thead><tr><th>Position</th><th className="r">Rate at 24 hr</th><th className="r">Amplitude (°)</th><th className="r">Rate at 0 hr</th><th className="r">Amplitude (°)</th></tr></thead>
             <tbody>{POSITIONS.map((p, i) => (
-              <tr key={p}><td>{p}</td><td className="r">{inp(s.pos[i].r24, v => setPos(i, 'r24', v))}</td><td className="r">{inp(s.pos[i].a24, v => setPos(i, 'a24', v))}</td>
-                <td className="r">{inp(s.pos[i].r0, v => setPos(i, 'r0', v))}</td><td className="r">{inp(s.pos[i].a0, v => setPos(i, 'a0', v))}</td></tr>
+              <tr key={p}><td>{p}</td><td className="r">{inp(s.pos[i].r24, v => setPos(i, 'r24', v))}</td><td className="r">{AMP24.includes(p) ? inp(s.pos[i].a24, v => setPos(i, 'a24', v)) : ''}</td>
+                <td className="r">{inp(s.pos[i].r0, v => setPos(i, 'r0', v))}</td><td className="r">{AMP0.includes(p) ? inp(s.pos[i].a0, v => setPos(i, 'a0', v)) : ''}</td></tr>
             ))}</tbody>
           </table>
           <div className="criteria">
