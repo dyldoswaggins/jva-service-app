@@ -139,6 +139,14 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
       : l.picked_at ? <span className="gold-ok">✓ Picked{l.received_at ? ' (received)' : ''}</span>
       : l.received_at ? <span className="gold-ok">✓ Received · to pick</span>
         : <span className="msg">✓ taken</span>
+  // Picked tick for the watchmaker (Richard, 2026-11-28): same picked_at as Inventory → Job needs, so either side shows ✓ Picked
+  const [picking, setPicking] = useState(null)
+  const pickable = l => taken && !(l.short_qty > 0) && (l.consumed_qty || 0) > 0
+  const pickBox = l => pickable(l) ? (
+    <label className="picktick" title="Picked">
+      <input type="checkbox" checked={!!l.picked_at} disabled={!can.bench || picking === l.id} aria-label={'Picked ' + l.rmc}
+        onChange={async e => { setPicking(l.id); try { await api.pickJobPart(l.id, e.target.checked); actions.say(e.target.checked ? `${l.rmc} picked` : `${l.rmc}: pick undone`); await onChange() } catch (er) { setMsg(er.message) } setPicking(null) }} />
+    </label>) : null
   const alwaysOrder = taken ? kitLines.filter(l => kit.find(k => k.part_id === l.part_id)?.status === 'always_order') : []
 
   return (
@@ -158,9 +166,9 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
                 <span className="msg"> · automatic · not printed · {taken ? `taken${kitLines.some(l => l.short_qty) ? `, ${kitLines.filter(l => l.short_qty).length} short` : ''}` : 'comes off when the estimate leaves'}</span>
                 {showKit && (
                   <table className="imp">
-                    <thead><tr><th>Part #</th><th>Name</th><th className="r">Qty</th><th className="r">Stock</th><th>Status</th><th /></tr></thead>
+                    <thead><tr>{taken && <th>Picked</th>}<th>Part #</th><th>Name</th><th className="r">Qty</th><th className="r">Stock</th><th>Status</th><th /></tr></thead>
                     <tbody>{kitLines.map(l => { const p = allParts.get(l.part_id); return (
-                      <tr key={l.id}><td className="mono b">{l.rmc}</td><td className="d">{p?.name}</td>
+                      <tr key={l.id}>{taken && <td>{pickBox(l)}</td>}<td className="mono b">{l.rmc}</td><td className="d">{p?.name}</td>
                         <td className="r">{can.bench ? <QtyBox l={l} edit={qtyEdit} setEdit={setQtyEdit} onSet={setQty} /> : l.qty}</td>
                         <td className="r">{stockCell(p)}</td><td>{lineState(l)}</td>
                         <td>{can.bench && <button type="button" className="btn" onClick={() => remove(l)}>Remove</button>}</td></tr>
@@ -173,11 +181,11 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
 
       {extra.length > 0 && (
         <table className="imp">
-          <thead><tr><th>Part #</th><th>Name</th><th>Type</th><th>Condition</th><th className="r">Qty</th><th className="r">Retail</th><th className="r">Stock</th><th>Status</th><th /></tr></thead>
+          <thead><tr>{taken && <th>Picked</th>}<th>Part #</th><th>Name</th><th>Type</th><th>Condition</th><th className="r">Qty</th><th className="r">Retail</th><th className="r">Stock</th><th>Status</th><th /></tr></thead>
           <tbody>
             {extra.map(l => { const p = allParts.get(l.part_id); return (
               <tr key={l.id}>
-                <td className="mono b">{l.rmc}</td><td className="d" title={p?.name}>{p?.name}{l.reason ? <div className="msg">Reason: {l.reason}</div> : null}</td><td>{KIND[l.kind]}</td>
+                {taken && <td>{pickBox(l)}</td>}<td className="mono b">{l.rmc}</td><td className="d" title={p?.name}>{p?.name}{l.reason ? <div className="msg">Reason: {l.reason}</div> : null}</td><td>{KIND[l.kind]}</td>
                 <td>{l.kind === 'billable' ? `${l.component} · ${l.condition_term} · ${l.required === 'optional' ? 'Optional' : 'Necessary'}` : ''}</td>
                 <td className="r">{can.bench ? <QtyBox l={l} edit={qtyEdit} setEdit={setQtyEdit} onSet={setQty} /> : l.qty}</td><td className="r">{l.retail != null ? money(l.retail * l.qty) : '–'}</td>
                 <td className="r">{stockCell(p)}</td><td>{lineState(l)}</td>
