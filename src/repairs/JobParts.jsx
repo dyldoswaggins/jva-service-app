@@ -20,7 +20,8 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
   const [tab, setTab] = useState(null)        // null | in_ctr | upgrade | billable | search
   const [q, setQ] = useState('')
   const [pick, setPick] = useState(null)      // { part, kind, source, qty, component, condition, required }
-  const [showKit, setShowKit] = useState(false)
+  const [showKit, setShowKit] = useState(true)
+  const [qtyEdit, setQtyEdit] = useState({}) // line id → typed quantity
   const [msg, setMsg] = useState('')
   const fam = familyOf(job.calibre)
   const lines = (job.job_parts || []).filter(l => l.state === 'active')
@@ -32,7 +33,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
 
   // CTR kit loads by itself for the watchmaker: nothing to enter
   useEffect(() => {
-    if (can.bench && job.service_type === 'CTR' && fam && kit.some(k => k.auto) && !kitLines.length && job.status === 'Estimate')
+    if (can.bench && job.service_type === 'CTR' && fam && kit.some(k => k.auto) && !(job.job_parts || []).some(l => l.kind === 'ctr_kit') && job.status === 'Estimate')
       api.buildKit(job.id).then(n => { if (n) { actions.say(`CTR kit loaded: ${n} parts (${fam})`); onChange() } }).catch(e => setMsg(e.message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job.id, fam, kit.length, kitLines.length, job.service_type])
@@ -86,6 +87,22 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
       setPick(null); onChange()
     } catch (e) { setMsg(e.message) }
   }
+  // Change a quantity (Richard, 2026-11-28): the line is removed (stock back if taken) and added again with the new quantity
+  async function setQty(l, n) {
+    n = Math.round(Number(n))
+    setQtyEdit(e => { const x = { ...e }; delete x[l.id]; return x })
+    if (!n || n < 1 || n === l.qty) return
+    setMsg('')
+    try {
+      await api.removeJobPart(l.id)
+      await api.addJobPart({ jobId: job.id, partId: l.part_id, qty: n, kind: l.kind, source: l.source || 'kit', component: l.component || null, condition: l.condition_term || null, required: l.required || null, reason: l.reason || null })
+      actions.say(`${l.rmc}: ${l.qty} → ${n}`)
+      onChange()
+    } catch (e) { setMsg(e.message) }
+  }
+  async function putBack(l) {
+    try { await api.addJobPart({ jobId: job.id, partId: l.part_id, qty: l.qty, kind: l.kind, source: l.source || 'kit' }); actions.say(`${l.rmc} put back`); onChange() } catch (e) { setMsg(e.message) }
+  }
   async function remove(l) {
     try {
       const back = await api.removeJobPart(l.id)
@@ -116,9 +133,12 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
                 <span className="msg"> · automatic · not printed · {taken ? `taken${kitLines.some(l => l.short_qty) ? `, ${kitLines.filter(l => l.short_qty).length} short` : ''}` : 'comes off when the estimate leaves'}</span>
                 {showKit && (
                   <table className="imp">
-                    <thead><tr><th>Part #</th><th>Name</th><th className="r">Qty</th><th className="r">Stock</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Part #</th><th>Name</th><th className="r">Qty</th><th className="r">Stock</th><th>Status</th><th /></tr></thead>
                     <tbody>{kitLines.map(l => { const p = allParts.get(l.part_id); return (
-                      <tr key={l.id}><td className="mono b">{l.rmc}</td><td className="d">{p?.name}</td><td className="r">{l.qty}</td><td className="r">{stockCell(p)}</td><td>{lineState(l)}</td></tr>
+                      <tr key={l.id}><td className="mono b">{l.rmc}</td><td className="d">{p?.name}</td>
+                        <td className="r">{can.bench ? <QtyBox l={l} edit={qtyEdit} setEdit={setQtyEdit} onSet={setQty} /> : l.qty}</td>
+                        <td className="r">{stockCell(p)}</td><td>{lineState(l)}</td>
+                        <td>{can.bench && <button type="button" className="btn" onClick={() => remove(l)}>Remove</button>}</td></tr>
                     ) })}</tbody>
                   </table>
                 )}
@@ -134,7 +154,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
               <tr key={l.id}>
                 <td className="mono b">{l.rmc}</td><td className="d" title={p?.name}>{p?.name}{l.reason ? <div className="msg">Reason: {l.reason}</div> : null}</td><td>{KIND[l.kind]}</td>
                 <td>{l.kind === 'billable' ? `${l.component} · ${l.condition_term} · ${l.required === 'optional' ? 'Optional' : 'Necessary'}` : ''}</td>
-                <td className="r">{l.qty}</td><td className="r">{l.retail != null ? money(l.retail * l.qty) : '–'}</td>
+                <td className="r">{can.bench ? <QtyBox l={l} edit={qtyEdit} setEdit={setQtyEdit} onSet={setQty} /> : l.qty}</td><td className="r">{l.retail != null ? money(l.retail * l.qty) : '–'}</td>
                 <td className="r">{stockCell(p)}</td><td>{lineState(l)}</td>
                 <td>{can.bench && <button type="button" className="btn" onClick={() => remove(l)}>Remove</button>}</td>
               </tr>
@@ -143,6 +163,16 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
         </table>
       )}
       {!extra.length && !kitLines.length && <p className="msg">No parts on this job yet.</p>}
+      {can.bench && (() => {
+        // Kit parts the watchmaker removed (and not added again): put back with one tap
+        const removed = (job.job_parts || []).filter(l => l.kind === 'ctr_kit' && l.state === 'removed' && !lines.some(a => a.part_id === l.part_id))
+          .filter((l, i, a) => a.findIndex(x => x.part_id === l.part_id) === i)
+        return removed.length > 0 && (
+          <details className="removedkit"><summary className="msg">Removed from the CTR kit ({removed.length})</summary>
+            {removed.map(l => <div key={l.id} className="actions"><span className="mono b">{l.rmc}</span> <span className="grow">{allParts.get(l.part_id)?.name} · {l.qty}</span><button type="button" className="btn" onClick={() => putBack(l)}>Put back</button></div>)}
+          </details>
+        )
+      })()}
 
       {alwaysOrder.length > 0 && can.bench && (
         <div className="subpanel">
@@ -218,4 +248,11 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
       )}
     </section>
   )
+}
+
+// Quantity on a job line: type a new number, saved when the box is left or Enter is pressed
+function QtyBox({ l, edit, setEdit, onSet }) {
+  const v = edit[l.id] ?? String(l.qty)
+  return <input className="qtybox" type="number" min="1" inputMode="numeric" value={v} aria-label={'Quantity ' + l.rmc}
+    onChange={e => setEdit(x => ({ ...x, [l.id]: e.target.value }))} onBlur={e => onSet(l, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
 }

@@ -575,3 +575,5 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .part-row .suggest { width: 100%; max-height: 420px; }
 .part-row .suggest li .grow { flex: 1; }
 .suggest li.suggest-h { min-height: 0; padding: 8px 14px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); cursor: default; }
+.qtybox { width: 64px; text-align: right; padding: 4px 6px; font-variant-numeric: tabular-nums; }
+.removedkit { margin: 8px 0; }
