@@ -24,6 +24,7 @@ export default function WatchmakerDashboard({ onOpenJob }) {
   const [statuses, setStatuses] = useState([])
   const [settings, setSettings] = useState({})
   const [time, setTime] = useState({}) // job id → seconds on the job
+  const [q, setQ] = useState('') // search: client name, job #, serial, model (Richard, 2026-11-28)
   const [err, setErr] = useState('')
   const names = useWatchmakers()
   const [scope, setScope] = useWatchmakerScope() // All / one watchmaker / Unassigned, kept on this device
@@ -72,6 +73,7 @@ export default function WatchmakerDashboard({ onOpenJob }) {
       <div className="actions">
         <h2 className="grow">{scope === 'all' ? 'Bench' : scope === 'none' ? 'Unassigned work' : scope + '’s bench'}</h2>
         <span className="msg">{m.now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+        <input type="search" className="benchsearch" value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, job #, serial, model" aria-label="Search jobs" />
       </div>
 
       <WmScope names={names} scope={scope} setScope={setScope} />
@@ -85,6 +87,19 @@ export default function WatchmakerDashboard({ onOpenJob }) {
       </div>
 
       {/* Watchmakers side by side (Richard, 2026-11-28): one column each in their colour, job cards with the client name */}
+      {q.trim() ? (() => {
+        // Search every job (any stage, any watchmaker): client name, job #, serial (any part), model number or name
+        const words = q.trim().toLowerCase().split(/s+/)
+        const hay = j => [j.edge_no, j.client_name, j.serial, j.watch_ref, j.watch_name, j.assigned_to, j.status].filter(Boolean).join(' ').toLowerCase()
+        const found = jobs.filter(j => words.every(w => hay(j).includes(w))).slice(0, 40)
+        return (
+          <section className="panel">
+            <h3>Search <span className="msg">· {found.length} job{found.length === 1 ? '' : 's'} for “{q.trim()}”</span></h3>
+            {found.length ? <div className="searchcards">{found.map(j => <div key={j.id} className={wmClass(ownerOf(j), names)}><JobCard j={j} onOpen={onOpenJob} right={{ text: (ownerOf(j) || 'Unassigned') }} /></div>)}</div>
+              : <p className="msg">No job matches.</p>}
+          </section>
+        )
+      })() : <>
       <div className="wmcols">
       {(scope === 'all' ? [...names, ...(m.assess.some(x => !ownerOf(x.j)) || m.bench.some(j => !ownerOf(j)) ? [null] : [])] : [scope === 'none' ? null : scope]).map(o => {
         const assess = m.assess.filter(x => ownerOf(x.j) === o), bench = m.bench.filter(j => ownerOf(j) === o)
@@ -117,6 +132,7 @@ export default function WatchmakerDashboard({ onOpenJob }) {
           ))}</ul>
         </section>
       )}
+      </>}
     </div>
   )
 }
