@@ -198,6 +198,19 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           )}
         </>
       )}
+      {current.length > 0 && (
+        <div className="condnotes">
+          <h4>Notes</h4>
+          {current.map(c => (
+            <label key={c.id} className="condnote"><span><b>{c.component}</b> {c.term}</span>
+              {canBench
+                ? <input key={`${c.id}:${c.note || ''}`} defaultValue={c.note || ''} placeholder="Note (where, how much…)"
+                  onBlur={e => { const v = e.target.value.trim(); if (v !== (c.note || '')) run(() => api.updateCondition(c.id, { note: v || null }), `Note saved: ${c.component} ${c.term.toLowerCase()}`) }} />
+                : <span className="msg">{c.note || '—'}</span>}
+            </label>
+          ))}
+        </div>
+      )}
       <details>
         <summary className="msg">Condition history</summary>
         <ul className="msg">
