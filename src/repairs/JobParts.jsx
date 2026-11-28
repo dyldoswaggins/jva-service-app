@@ -171,7 +171,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
                       <tr key={l.id}>{taken && <td>{pickBox(l)}</td>}<td className="mono b">{l.rmc}</td><td className="d">{p?.name}</td>
                         <td className="r">{can.bench ? <QtyBox l={l} edit={qtyEdit} setEdit={setQtyEdit} onSet={setQty} /> : l.qty}</td>
                         <td className="r">{stockCell(p)}</td><td>{lineState(l)}</td>
-                        <td>{can.bench && <button type="button" className="btn" onClick={() => remove(l)}>Remove</button>}</td></tr>
+                        <td>{(can.bench || can.edit) && <button type="button" className="btn" onClick={() => remove(l)}>Remove</button>}</td></tr>
                     ) })}</tbody>
                   </table>
                 )}
@@ -189,7 +189,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
                 <td>{l.kind === 'billable' ? `${l.component} · ${l.condition_term} · ${l.required === 'optional' ? 'Optional' : 'Necessary'}` : ''}</td>
                 <td className="r">{can.bench ? <QtyBox l={l} edit={qtyEdit} setEdit={setQtyEdit} onSet={setQty} /> : l.qty}</td><td className="r">{l.retail != null ? money(l.retail * l.qty) : '–'}</td>
                 <td className="r">{stockCell(p)}</td><td>{lineState(l)}</td>
-                <td>{can.bench && <button type="button" className="btn" onClick={() => remove(l)}>Remove</button>}</td>
+                <td>{(can.bench || can.edit) && <button type="button" className="btn" onClick={() => remove(l)}>Remove</button>}</td>
               </tr>
             ) })}
           </tbody>
