@@ -330,7 +330,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           {completion}
           {contacts}
           {filed}
-          <details className="panel"><summary><b>More watch details</b> <span className="msg">calibre, movement, dial and bracelet codes, Rolex numbers</span></summary>{watchDetails}</details>
+
         </>}
         {tab !== 'intake' && <>
           <DocPreview kind={tab} job={job} allParts={allParts} printPdf={printPdf} />
