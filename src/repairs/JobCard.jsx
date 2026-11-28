@@ -17,6 +17,8 @@ export default function JobCard({ j, onOpen, right, time }) {
       <span className="jcard-foot">
         <span className="msg">{[j.service_type, j.classification].filter(Boolean).join(' · ')}</span>
         {isPre(j) && n > 0 && <b className="tag warn">{n} to confirm</b>}
+        {(() => { const ls = (j.job_parts || []).filter(l => l.state === 'active'), pick = ls.filter(l => l.received_at && !l.picked_at).length, short = ls.filter(l => l.short_qty > 0).length
+          return short ? <b className="tag warn">{short} part{short === 1 ? '' : 's'} short</b> : pick ? <b className="tag warn">{pick} received · to pick</b> : ls.some(l => l.received_at) ? <span className="gold-ok">✓ Parts received</span> : null })()}
         <span className="grow" />
         {time != null && <span className="msg">{time}</span>}
         {right ? <span className={right.warn ? 'tag warn' : 'jcard-right'}>{right.warn ? '⚠ ' : ''}{right.text}</span>

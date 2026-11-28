@@ -119,7 +119,7 @@ const live = {
     // deleted: only the jobs hidden with "Delete this intake" (migration 036); otherwise they're left out everywhere
     // clients: the client's name for the Service Manager's job list (Admin only; RLS shows it to no one else)
     const { data, error } = await supabase.from('jobs')
-      .select('*, job_conditions(state), job_requests(state), job_docs(kind, at), job_parts(state, short_qty), job_part_requests(state, received_at, rmc)' + (clients ? ', job_clients(name)' : '')).filter('deleted_at', deleted ? 'not.is' : 'is', null).order('intake_at', { ascending: false }).limit(500)
+      .select('*, job_conditions(state), job_requests(state), job_docs(kind, at), job_parts(state, short_qty, received_at, picked_at), job_part_requests(state, received_at, rmc)' + (clients ? ', job_clients(name)' : '')).filter('deleted_at', deleted ? 'not.is' : 'is', null).order('intake_at', { ascending: false }).limit(500)
     if (error) throw error
     return names ? this.clientNames(data) : data
   },
@@ -285,6 +285,24 @@ const live = {
   async addCondition(row) {
     const { error } = await supabase.from('job_conditions').insert(row)
     if (error) throw error
+  },
+  // Inventory tab (migration 048): open jobs with every part line and part request
+  async loadInventoryJobs() {
+    const { data, error } = await supabase.from('jobs')
+      .select('id, edge_no, status, watch_ref, watch_name, serial, assigned_to, mrws_ref, stock_taken_at, intake_at, completed_at, job_parts(*), job_part_requests(*)')
+      .is('deleted_at', null).not('status', 'in', '("Cancelled","Picked up")').order('intake_at', { ascending: true }).limit(500)
+    if (error) throw error
+    return this.clientNames(data)
+  },
+  async fillShortLine(lineId) {
+    const { data, error } = await supabase.rpc('fill_short_line', { p_line: lineId })
+    if (error) throw error
+    return data
+  },
+  async pickJobPart(lineId, on) {
+    const { data, error } = await supabase.rpc('pick_job_part', { p_line: lineId, p_on: on })
+    if (error) throw error
+    return data
   },
   async addPartRequest(row) {
     const { error } = await supabase.from('job_part_requests').insert(row)
