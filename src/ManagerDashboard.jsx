@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from './data.js'
 import { fmtDate, inStoreService, isProvisional, needsValidation, timingPassed, watchLine } from './rules.js'
-import TodoPanel, { dueFrom } from './repairs/TodoPanel.jsx'
+import { TodoByWatchmaker, dueFrom } from './repairs/TodoPanel.jsx'
+import { useWatchmakers, wmClass } from './watchmakers.js'
 
 // Service Manager dashboard (Admin home): what needs doing now, where the work is, and how fast it moves.
 // Rolex / Workflow v2.1 targets: estimate within 24 h of intake (72 h over a weekend), confirmation within 24 h of the decision.
@@ -20,7 +21,8 @@ export default function ManagerDashboard({ can, actions, onOpenJob, onFilter }) 
   const [statuses, setStatuses] = useState([])
   const [settings, setSettings] = useState({})
   const [err, setErr] = useState('')
-  const load = () => api.loadJobs().then(setJobs).catch(e => setErr(e.message))
+  const wmList = useWatchmakers()
+  const load = () => api.loadJobs({ names: true }).then(setJobs).catch(e => setErr(e.message))
   useEffect(() => {
     load()
     api.loadStatuses().then(setStatuses).catch(() => {})
@@ -93,7 +95,7 @@ export default function ManagerDashboard({ can, actions, onOpenJob, onFilter }) 
       {/* ---- what needs doing ---- */}
       <section className="panel">
         <h3>To do now</h3>
-        <TodoPanel jobs={jobs} kindOf={kindOf} can={can} onOpen={onOpenJob} />
+        <TodoByWatchmaker jobs={jobs} kindOf={kindOf} can={can} onOpen={onOpenJob} names={wmList} wmClass={wmClass} />
       </section>
 
       <div className="dash-cols">

@@ -93,3 +93,56 @@ export default function TodoPanel({ jobs, kindOf, can, onOpen }) {
     </div>
   )
 }
+
+// Service Manager dashboard (Richard, 2026-11-28): the same to-dos, one column per watchmaker (their colour), one card per job
+// with every task on it; urgent first (overdue: warn colour), then needs attention (due within 12 h, parts short, parts
+// received: gold), then the rest. Never red / green (§8).
+const LEVEL = { urgent: 0, attention: 1, normal: 2 }
+const LEVEL_TEXT = { urgent: 'Urgent', attention: 'Needs attention' }
+function levelOf(key, j, late, now) {
+  if (late) return 'urgent'
+  if (key === 'parts' || key === 'partsin') return 'attention'
+  const due = ['assign', 'assessing', 'estimate', 'wsr'].includes(key) ? dueFrom(j.intake_at) : key === 'confirm' ? dueFrom(j.decision_at) : null
+  return due && due - now <= 12 * HOUR ? 'attention' : 'normal'
+}
+export function TodoByWatchmaker({ jobs, kindOf, can, onOpen, names, wmClass }) {
+  const now = new Date()
+  const byJob = new Map()
+  for (const x of todoBuckets(jobs, kindOf, can, now)) for (const r of x.rows) {
+    const e = byJob.get(r.j.id) || { j: r.j, tasks: [] }
+    e.tasks.push({ key: x.key, title: x.title, note: r.note, level: levelOf(x.key, r.j, r.late, now) })
+    byJob.set(r.j.id, e)
+  }
+  if (!byJob.size) return <div className="todo empty"><span className="msg">Nothing waiting. ✓</span></div>
+  for (const e of byJob.values()) { e.tasks.sort((a, b) => LEVEL[a.level] - LEVEL[b.level]); e.level = e.tasks[0].level }
+  const cols = [...names, null].map(n => ({ n, items: [...byJob.values()].filter(e => (names.includes(e.j.assigned_to) ? e.j.assigned_to : null) === n)
+    .sort((a, b) => LEVEL[a.level] - LEVEL[b.level] || (dueFrom(a.j.intake_at) - dueFrom(b.j.intake_at))) })).filter(c => c.items.length)
+  const count = l => [...byJob.values()].filter(e => e.level === l).length
+  return (
+    <>
+      <p className="todo-legend msg">
+        <span className="lvl urgent">Urgent {count('urgent')}</span> overdue · <span className="lvl attention">Needs attention {count('attention')}</span> due within 12 h, parts short or received · then the rest
+      </p>
+      <div className="todo-wm">
+        {cols.map(c => (
+          <section key={c.n || 'none'} className={`todo-wmcol ${wmClass(c.n, names)}`}>
+            <h4>{c.n || 'Unassigned'} <span className="count">{c.items.length} job{c.items.length === 1 ? '' : 's'}</span></h4>
+            {c.items.map(({ j, tasks, level }) => (
+              <article key={j.id} className={`todo-job lvl-${level}`}>
+                <button type="button" className="link" onClick={() => onOpen(j.id)}>
+                  <b className="mono">{j.edge_no}</b>{j.client_name ? ` · ${j.client_name}` : ''} <span className="msg">{watchLine(j)}</span>
+                </button>
+                {LEVEL_TEXT[level] && <span className={`lvl ${level}`}>{LEVEL_TEXT[level]}</span>}
+                <ul>
+                  {tasks.map(t => (
+                    <li key={t.key} className={`lvl-${t.level}`}><b>{t.title}</b> <span className="msg">{t.note}</span></li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </section>
+        ))}
+      </div>
+    </>
+  )
+}
