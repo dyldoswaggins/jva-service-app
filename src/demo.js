@@ -342,6 +342,8 @@ export function makeDemo() {
       for (const j of s.jobs) { const l = (j.job_parts || []).find(x => x.id === lineId); if (l) { if (l.consumed_qty) { const p = s.parts.get(l.part_id); s.parts.set(p.id, { ...p, qty: (p.qty ?? 0) + l.consumed_qty }) } l.state = 'removed'; return l.consumed_qty } }
     },
     async requestReorder(partId, on) { const s = await load(); s.parts.set(partId, { ...s.parts.get(partId), reorder_req: on }) },
+    async addPartRequest(row) { const s = await load(); const j = s.jobs.find(x => x.id === row.job_id); (j.job_part_requests ||= []).push({ id: crypto.randomUUID(), at: new Date().toISOString(), state: 'open', ...row }) },
+    async updatePartRequest(id, f) { const s = await load(); for (const j of s.jobs) { const r = (j.job_part_requests || []).find(x => x.id === id); if (r) Object.assign(r, f) } },
     async addCondition(row) { const s = await load(); s.jobs.find(j => j.id === row.job_id).job_conditions.push({ id: crypto.randomUUID(), at: new Date().toISOString(), ...row }) },
     async updateCondition(id, f) { const s = await load(); for (const j of s.jobs) { const c = j.job_conditions.find(x => x.id === id); if (c) Object.assign(c, f) } },
     async addRequest(row) { const s = await load(); s.jobs.find(j => j.id === row.job_id).job_requests.push({ id: crypto.randomUUID(), at: new Date().toISOString(), ...row }) },

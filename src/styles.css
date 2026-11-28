@@ -594,3 +594,8 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .condnote { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 10px; align-items: center; }
 .condnote input { width: 100%; }
 @media (max-width: 640px) { .condnote { grid-template-columns: 1fr; gap: 4px; } }
+/* Parts not in the list (Richard, 2026-11-28) */
+.partreq-rows { display: grid; gap: 6px; margin: 8px 0; }
+.partreq-head, .partreq-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(160px, 2fr) 72px 40px; gap: 8px; align-items: center; }
+.partreq-row input { width: 100%; }
+@media (max-width: 640px) { .partreq-head, .partreq-row { grid-template-columns: 1fr 1.4fr 60px 36px; gap: 4px; } }

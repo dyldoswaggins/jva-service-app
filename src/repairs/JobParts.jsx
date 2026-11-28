@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import PartRequests from './PartRequests.jsx'
 import { api } from '../data.js'
 import { ORDER_LIMIT, fitsModel, locStr, modelId, money, num, termsFor } from '../rules.js'
 import { isBacked } from '../docs/lines.js'
@@ -285,6 +286,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
           )}
         </div>
       )}
+      <PartRequests job={job} allParts={allParts} can={can} userId={userId} actions={actions} onChange={onChange} />
     </section>
   )
 }

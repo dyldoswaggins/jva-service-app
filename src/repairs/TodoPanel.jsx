@@ -47,6 +47,9 @@ export function todoBuckets(jobs, kindOf, can, now = new Date()) {
       rows: jobs.filter(j => j.completed_at && !j.client_called_at && !j.client_emailed_at && !['Picked up', 'Cancelled'].includes(j.status)).map(j => ({ j, note: `completed ${fmtDate(j.completed_at)}` })) })
     b.push({ key: 'pickup', title: 'Waiting for pickup', hint: 'In the pickup cabinet',
       rows: jobs.filter(j => j.status === 'Ready for pickup').map(j => { const n = daysSince(j.cabinet_at || j.completed_at, now); return { j, note: `${n} day${n === 1 ? '' : 's'}`, late: n > 30 } }) })
+    b.push({ key: 'partsin', title: 'Requested parts received', hint: 'Parts the watchmaker asked for (not in the list) are in stock now · press Noted on the job',
+      rows: jobs.filter(j => (j.job_part_requests || []).some(r => r.state === 'open' && r.received_at))
+        .map(j => { const rs = (j.job_part_requests || []).filter(r => r.state === 'open' && r.received_at); return { j, note: rs.map(r => r.rmc).join(', ') + ' received' } }) })
     b.push({ key: 'invoice', title: 'Ready to invoice', hint: 'Done, no invoice yet',
       rows: jobs.filter(j => j.status === 'Done' && j.estimate_decision === 'accepted' && !docs(j, 'invoice') && !finishBlockers(j).length).map(j => ({ j, note: 'service complete' })) })
   }

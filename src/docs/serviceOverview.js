@@ -185,6 +185,10 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
   const partRows = all.map((l, i) => ({ cells: [{ text: String(i + 1) }, { text: l.rmc }, { text: '' }, { text: String(l.qty) },
     { text: [partNames.get(l.part_id), KINDS[l.kind], l.kind === 'billable' ? [l.component, l.condition_term, l.required === 'optional' ? 'Optional' : 'Required'].filter(Boolean).join(' ') : null, l.reason, l.short_qty ? `${l.short_qty} short` : null].filter(Boolean).join(' · ') },
     { text: '', box: false }] }))
+  // Parts not in the list, requested by the watchmaker (migration 045)
+  for (const r of (job.job_part_requests || []).filter(x => x.state !== 'cancelled'))
+    partRows.push({ cells: [{ text: String(partRows.length + 1) }, { text: r.rmc }, { text: '' }, { text: String(r.qty) },
+      { text: [r.name, 'Not in parts list: to order', r.received_at ? 'received' : null].filter(Boolean).join(' · ') }, { text: '', box: false }] })
   section('Parts'); y += 11.3
   const pcols = [{ x: 33.7, label: '#' }, { x: 72.7, label: 'Rolex #' }, { x: 207.7, label: 'JVA #' }, { x: 290.2, label: 'Qty' }, { x: 357.7, label: 'Remarks' }, { x: 484.5, label: 'MRWS' }]
   y = table(pcols, 578.2, partRows.length ? partRows : [{ cells: pcols.map(() => ({ text: '' })) }])

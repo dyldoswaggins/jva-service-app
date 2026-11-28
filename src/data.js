@@ -119,13 +119,13 @@ const live = {
     // deleted: only the jobs hidden with "Delete this intake" (migration 036); otherwise they're left out everywhere
     // clients: the client's name for the Service Manager's job list (Admin only; RLS shows it to no one else)
     const { data, error } = await supabase.from('jobs')
-      .select('*, job_conditions(state), job_requests(state), job_docs(kind, at), job_parts(state, short_qty)' + (clients ? ', job_clients(name)' : '')).filter('deleted_at', deleted ? 'not.is' : 'is', null).order('intake_at', { ascending: false }).limit(500)
+      .select('*, job_conditions(state), job_requests(state), job_docs(kind, at), job_parts(state, short_qty), job_part_requests(state, received_at, rmc)' + (clients ? ', job_clients(name)' : '')).filter('deleted_at', deleted ? 'not.is' : 'is', null).order('intake_at', { ascending: false }).limit(500)
     if (error) throw error
     return names ? this.clientNames(data) : data
   },
   async loadJob(id) {
     const { data, error } = await supabase.from('jobs')
-      .select('*, job_conditions(*), job_requests(*), job_status_log(*), job_docs(*), job_parts(*), job_photos(*), job_clients(*), job_contacts(*)').eq('id', id).single()
+      .select('*, job_conditions(*), job_requests(*), job_status_log(*), job_docs(*), job_parts(*), job_photos(*), job_clients(*), job_contacts(*), job_part_requests(*)').eq('id', id).single()
     if (error) throw error
     const jc = Array.isArray(data.job_clients) ? data.job_clients[0] : data.job_clients
     if (jc) data.client_name = jc.name || null
@@ -286,6 +286,14 @@ const live = {
     const { error } = await supabase.from('job_conditions').insert(row)
     if (error) throw error
   },
+  async addPartRequest(row) {
+    const { error } = await supabase.from('job_part_requests').insert(row)
+    if (error) throw error
+  },
+  async updatePartRequest(id, fields) {
+    const { error } = await supabase.from('job_part_requests').update(fields).eq('id', id)
+    if (error) throw error
+  },
   async updateCondition(id, fields) {
     const { error } = await supabase.from('job_conditions').update(fields).eq('id', id)
     if (error) throw error
@@ -422,6 +430,7 @@ const live = {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'job_conditions' }, e => onJob?.({ id: e.new?.job_id }))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'job_requests' }, e => onJob?.({ id: e.new?.job_id }))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'job_parts' }, e => onJob?.({ id: e.new?.job_id }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'job_part_requests' }, e => onJob?.({ id: e.new?.job_id }))
       .subscribe()
     return () => supabase.removeChannel(ch)
   },
