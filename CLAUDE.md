@@ -420,3 +420,4 @@ Cut-over: freeze counts in the artifact, re-export, import, switch. Keep the art
 | 2026-11-28 | Timing analysis (Richard): 4-day observation day 1 = **Crown left / 24 hr**, day 3 = **Dial up / 24 hr** (were Dial up / Crown up; labels only, earlier sheets show the new labels); **date and time boxes** under Actual daily rate (`sheet.dailyAt`), printed beside it. |
 | 2026-11-28 | Timing analysis (Richard): day 4 Position is the fixed label **Power Reserve** (was a blank box). |
 | 2026-11-28 | Timing analysis (Richard): amplitude boxes only at Crown down (24 hr and 0 hr) and Dial up (0 hr); the others removed (`AMP24`, `AMP0`), also left blank on the printed sheet. |
+| 2026-11-28 | Timing analysis (Richard): Actual daily rate on one row like the paper form: date, time, "Actual daily rate: (average difference)" under Position, wide s/d box across State and Difference. |
