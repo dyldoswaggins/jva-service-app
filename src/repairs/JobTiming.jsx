@@ -127,7 +127,7 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
                 <td><input type="time" aria-label="Daily rate time" value={s.dailyAt?.time || ''} onChange={e => setS({ ...s, dailyAt: { ...s.dailyAt, time: e.target.value } })} /></td><td /><td /><td /></tr>
               <tr className="gaprow" aria-hidden="true"><td colSpan={6} /></tr>
               <tr className="prrow"><td>4</td><td><input type="date" value={s.pr.date} onChange={e => setS({ ...s, pr: { ...s.pr, date: e.target.value } })} /></td>
-                <td><input type="time" value={s.pr.time} onChange={e => setS({ ...s, pr: { ...s.pr, time: e.target.value } })} /></td><td><input value={s.pr.position || ''} onChange={e => setS({ ...s, pr: { ...s.pr, position: e.target.value } })} placeholder="Position" aria-label="Position" /></td>
+                <td><input type="time" value={s.pr.time} onChange={e => setS({ ...s, pr: { ...s.pr, time: e.target.value } })} /></td><td>Power Reserve</td>
                 <td className="r">{unit(s.pr.hours, v => setS({ ...s, pr: { ...s.pr, hours: v } }), 'hr', '')}</td><td /></tr>
             </tbody>
           </table>
