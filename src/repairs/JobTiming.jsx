@@ -8,7 +8,8 @@ import { makeTimingSheet } from '../docs/timingSheet.js'
 // Order (Richard, 2026-11-28): Crown down, Crown left, Crown up. Sheets saved before that (no v) had Crown left first: normSheet() swaps them.
 export const POSITIONS = ['Crown down', 'Crown left', 'Crown up', 'Dial up', 'Dial down']
 export const normSheet = s => (!s || s.v >= 2 ? s : { ...s, v: 2, pos: s.pos ? [s.pos[1], s.pos[0], ...s.pos.slice(2)] : s.pos })
-export const OBS = ['Manual winding maximum (0 hr)', 'Dial up / 24 hr', 'Cyclostock / 24 hr', 'Crown up / 24 hr']
+// Day 1 Crown left, day 3 Dial up (Richard, 2026-11-28; was Dial up / Crown up)
+export const OBS = ['Manual winding maximum (0 hr)', 'Crown left / 24 hr', 'Cyclostock / 24 hr', 'Dial up / 24 hr']
 const n = v => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v))
 const r1 = v => (v == null ? null : Math.round(v * 10) / 10)
 
@@ -26,7 +27,7 @@ export function timingCalc(s) {
 }
 const blank = (job, name) => ({ watchmaker: name || '', calibre: job.calibre || '', repair: job.edge_no, movement_serial: job.movement_serial || '',
   case_serial: job.serial || '', case_ref: job.watch_ref || '', pos: POSITIONS.map(() => ({ r24: '', a24: '', r0: '', a0: '' })),
-  obs: OBS.map(() => ({ date: '', time: '', state: '', diff: '' })), pr: { date: '', time: '', position: '', hours: '' }, result: '', c1: '', c2: '', daily: '', v: 2 })
+  obs: OBS.map(() => ({ date: '', time: '', state: '', diff: '' })), pr: { date: '', time: '', position: '', hours: '' }, dailyAt: { date: '', time: '' }, result: '', c1: '', c2: '', daily: '', v: 2 })
 
 // Final QC (Dylan, 2026-11-12): after the timing passes, a second watchmaker checks the watch; the watchmaker presses the button to record
 // their sign-off. Invoice, Done and Ready for pickup wait for it.
@@ -122,6 +123,8 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
             ))}
               <tr className="dailyrow"><td colSpan={5}><b>Actual daily rate:</b> <span className="msg">(average difference)</span></td>
                 <td className="r">{unit(s.daily, v => setS({ ...s, daily: v }), 's/d', calc.daily != null ? String(calc.daily) : '')}</td></tr>
+              <tr className="dailyat"><td /><td><input type="date" aria-label="Daily rate date" value={s.dailyAt?.date || ''} onChange={e => setS({ ...s, dailyAt: { ...s.dailyAt, date: e.target.value } })} /></td>
+                <td><input type="time" aria-label="Daily rate time" value={s.dailyAt?.time || ''} onChange={e => setS({ ...s, dailyAt: { ...s.dailyAt, time: e.target.value } })} /></td><td /><td /><td /></tr>
               <tr className="gaprow" aria-hidden="true"><td colSpan={6} /></tr>
               <tr className="prrow"><td>4</td><td><input type="date" value={s.pr.date} onChange={e => setS({ ...s, pr: { ...s.pr, date: e.target.value } })} /></td>
                 <td><input type="time" value={s.pr.time} onChange={e => setS({ ...s, pr: { ...s.pr, time: e.target.value } })} /></td><td><input value={s.pr.position || ''} onChange={e => setS({ ...s, pr: { ...s.pr, position: e.target.value } })} placeholder="Position" aria-label="Position" /></td>
