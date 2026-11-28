@@ -69,7 +69,7 @@ export function ServiceDone({ job, actions, onChange }) {
       </ul>
       <div className="actions">
         <button type="button" className="btn solid handoff-btn" disabled={blockers.length > 0}
-          onClick={() => run({ completed_at: new Date().toISOString(), status: 'Done' }, `${job.edge_no}: service done, back to the service manager`, { completed_at: null, status: job.status })}>
+          onClick={() => run({ completed_at: new Date().toISOString(), status: 'Completed' }, `${job.edge_no}: service done, back to the service manager`, { completed_at: null, status: job.status })}>
           ✓ Service done → service manager</button>
         {blockers.length > 0 && <span className="msg">First: {blockers.join(' and ')} (step Timing &amp; QC).</span>}
       </div>

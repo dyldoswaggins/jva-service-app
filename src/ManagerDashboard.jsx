@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from './data.js'
-import { fmtDate, inStoreService, isProvisional, needsValidation, timingPassed, watchLine } from './rules.js'
+import { fmtDate, inStoreService, isProvisional, needsValidation, timingPassed, watchLine, isPre } from './rules.js'
 import { TodoByWatchmaker, dueFrom } from './repairs/TodoPanel.jsx'
 import { useWatchmakers, wmClass } from './watchmakers.js'
 
 // Service Manager dashboard (Admin home): what needs doing now, where the work is, and how fast it moves.
 // Rolex / Workflow v2.1 targets: estimate within 24 h of intake (72 h over a weekend), confirmation within 24 h of the decision.
 const HOUR = 3600e3, DAY = 24 * HOUR
-const PIPELINE = ['Estimate', 'Waiting on parts', 'On deck', 'Polishing', 'Timekeeping', 'Sent to Toronto', 'Done', 'Ready for pickup']
+const PIPELINE = ['Intake', 'Estimate Sent to Client', 'Approved', 'In Service', 'In Service - Waiting for Parts', 'Polishing', 'Timekeeping', 'Final Checks', 'Sent to Rolex', 'Completed', 'Ready for Pickup']
 const docAt = (j, k) => (j.job_docs || []).filter(d => d.kind === k).map(d => d.at).sort()[0] || null
 const median = xs => { const s = xs.filter(x => x != null && !isNaN(x)).sort((a, b) => a - b); if (!s.length) return null; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
 const monday = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
@@ -35,11 +35,11 @@ export default function ManagerDashboard({ can, actions, onOpenJob, onFilter }) 
     if (!jobs) return null
     const now = new Date(), wk = monday(now), since90 = now - 90 * DAY
     const open = jobs.filter(j => ['open', 'away'].includes(kindOf(j.status)))
-    const estDue = open.filter(j => j.status === 'Estimate' && inStoreService(j) && !docAt(j, 'estimate'))
+    const estDue = open.filter(j => isPre(j) && inStoreService(j) && !docAt(j, 'estimate'))
     const overdue = estDue.filter(j => dueFrom(j.intake_at) < now)
     const waiting = open.filter(j => docAt(j, 'estimate') && !j.estimate_decision)
     const oldestWait = Math.max(0, ...waiting.map(j => (now - new Date(docAt(j, 'estimate'))) / DAY))
-    const pickup = jobs.filter(j => j.status === 'Ready for pickup')
+    const pickup = jobs.filter(j => j.status === 'Ready for Pickup')
     const pickupOld = pickup.filter(j => (now - dayStart(j.cabinet_at || j.completed_at)) / DAY > 30)
     const validate = open.filter(needsValidation)
     // Turnaround, last 90 days
@@ -53,7 +53,7 @@ export default function ManagerDashboard({ can, actions, onOpenJob, onFilter }) 
     const totalDays = jobs.filter(j => j.picked_up_at && new Date(j.picked_up_at) >= since90).map(j => (new Date(j.picked_up_at) - new Date(j.intake_at)) / DAY)
     const waitPickup = jobs.filter(j => j.picked_up_at && j.completed_at && new Date(j.picked_up_at) >= since90).map(j => (new Date(j.picked_up_at) - dayStart(j.completed_at)) / DAY)
     // Bench load
-    const queue = open.filter(j => j.estimate_decision === 'accepted' && inStoreService(j) && !['Done', 'Ready for pickup'].includes(j.status))
+    const queue = open.filter(j => j.estimate_decision === 'accepted' && inStoreService(j) && !['Completed', 'Ready for Pickup'].includes(j.status))
     const wpw = Math.max(Number(settings.bench?.watches_per_week) || 6, 0.5)
     const qcWaiting = open.filter(j => inStoreService(j) && timingPassed(j) && !j.qc_at)
     // Weekly flow, last 8 weeks (Monday to Sunday)
@@ -86,9 +86,9 @@ export default function ManagerDashboard({ can, actions, onOpenJob, onFilter }) 
       {/* ---- headline numbers ---- */}
       <div className="kpis">
         <Kpi label="In the workshop" value={m.open.length} sub={`${m.queue.length} approved on the bench`} onClick={() => onFilter('open')} />
-        <Kpi label="Estimates due" value={m.estDue.length} alert={m.overdue.length ? `${m.overdue.length} overdue` : null} sub={m.overdue.length ? null : 'none overdue'} onClick={() => onFilter('Estimate')} />
+        <Kpi label="Estimates due" value={m.estDue.length} alert={m.overdue.length ? `${m.overdue.length} overdue` : null} sub={m.overdue.length ? null : 'none overdue'} onClick={() => onFilter('Intake')} />
         <Kpi label="Waiting for the client" value={m.waiting.length} sub={m.waiting.length ? `oldest ${Math.floor(m.oldestWait)} day${Math.floor(m.oldestWait) === 1 ? '' : 's'}` : 'none'} alert={m.oldestWait >= 7 ? 'a week or more' : null} />
-        <Kpi label="Ready for pickup" value={m.pickup.length} alert={m.pickupOld.length ? `${m.pickupOld.length} over 30 days` : null} sub={m.pickupOld.length ? null : 'in the cabinet'} onClick={() => onFilter('Ready for pickup')} />
+        <Kpi label="Ready for pickup" value={m.pickup.length} alert={m.pickupOld.length ? `${m.pickupOld.length} over 30 days` : null} sub={m.pickupOld.length ? null : 'in the cabinet'} onClick={() => onFilter('Ready for Pickup')} />
         <Kpi label="This week" value={`${m.thisWeek.intake} in · ${m.thisWeek.done} done`} sub="since Monday" small />
       </div>
 

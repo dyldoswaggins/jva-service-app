@@ -129,7 +129,7 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
 
   // ---- Intake ----
   const reqs = (job.job_requests || []).filter(r => r.state !== 'declined').map(r => r.request).filter(Boolean)
-  const toronto = job.classification === 'Vintage' || job.service_type === 'Engraving' || job.status === 'Sent to Toronto'
+  const toronto = job.classification === 'Vintage' || job.service_type === 'Engraving' || job.status === 'Sent to Rolex'
   y -= 5.5; section('Intake')
   fields([
     [['Client', clientName || ''], ['Date of intake', ymd(job.intake_at)], ['Submitted by', submittedBy || job.assigned_to || '']],

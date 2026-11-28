@@ -10,7 +10,7 @@ const digits = s => String(s || '').replace(/\D/g, '')
 // Office: upload any document to the job. A Rolex estimate (PDF from Rolex Toronto) is read and, after a check, becomes the
 // lines of JVA's estimate (same JVA template; client price = Rolex's max. public price; Rolex's invoiced price kept for the record).
 export default function JobUploads({ job, userId, actions, onChange }) {
-  const [label, setLabel] = useState(job.status === 'Sent to Toronto' || job.classification === 'Vintage' ? 'Rolex estimate' : 'Other')
+  const [label, setLabel] = useState(job.status === 'Sent to Rolex' || job.classification === 'Vintage' ? 'Rolex estimate' : 'Other')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')

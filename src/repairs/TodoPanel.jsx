@@ -1,4 +1,4 @@
-import { ROLEX_DIRECT, jobStage, finishBlockers, inStoreService, timingPassed, fmtDate, isProvisional, needsValidation, openPrompts, benchPrompts, watchLine } from '../rules.js'
+import { ROLEX_DIRECT, jobStage, finishBlockers, inStoreService, timingPassed, fmtDate, isProvisional, needsValidation, openPrompts, benchPrompts, watchLine, isPre } from '../rules.js'
 
 // Rolex / Workflow v2.1 targets: estimate within 24 h of intake, confirmation within 24 h of the signed estimate —
 // 3 days when it falls on a weekend (store closures / holidays: judge by eye).
@@ -26,7 +26,7 @@ export function todoBuckets(jobs, kindOf, can, now = new Date()) {
     b.push({ key: 'assign', title: 'To assign', hint: 'New intakes: pick the watchmaker on the job (Watchmaker box)',
       rows: open.filter(j => jobStage(j).step === 'assign').map(j => { const l = left(dueFrom(j.intake_at), now); return { j, note: `taken in ${fmtDate(String(j.intake_at).slice(0, 10))} · estimate ${l.text}`, late: l.late } }) })
     b.push({ key: 'wsr', title: 'WSR serial check', hint: 'Service Manager: check the serial on WSR before the estimate',
-      rows: open.filter(j => j.status === 'Estimate' && !ROLEX_DIRECT(j) && !j.wsr_checked_at).map(j => ({ j, note: `serial ${j.serial || 'not entered'}` })) })
+      rows: open.filter(j => isPre(j) && !ROLEX_DIRECT(j) && !j.wsr_checked_at).map(j => ({ j, note: `serial ${j.serial || 'not entered'}` })) })
     b.push({ key: 'assessing', title: 'With the watchmakers', hint: 'Assessment in progress; comes back to you when sent',
       rows: open.filter(j => jobStage(j).step === 'assess').map(j => { const l = left(dueFrom(j.intake_at), now); const p = benchPrompts(j); return { j, note: `${j.assigned_to}${p ? ` · ${p} to confirm` : ''} · estimate ${l.text}`, late: l.late } }) })
     b.push({ key: 'validate', title: 'Watch validation', hint: 'Edge job #, WSC #, bracelet reference (not asked at the counter)',
@@ -42,16 +42,16 @@ export function todoBuckets(jobs, kindOf, can, now = new Date()) {
       rows: open.filter(j => j.estimate_decision && !docs(j, 'confirmation'))
         .map(j => { const l = left(dueFrom(j.decision_at), now); return { j, note: j.estimate_decision === 'refused' ? 'refused: acknowledge and arrange return' : l.text, late: l.late } }) })
     b.push({ key: 'ship', title: 'Send to Rolex Toronto', hint: 'Vintage: WSC Declaration and photos · Engraving: Rolex Engraving Request Form',
-      rows: open.filter(j => toronto(j) && j.status !== 'Sent to Toronto').map(j => ({ j, note: `${ROLEX_DIRECT(j) ? 'engraving · ' : ''}in ${daysSince(j.intake_at, now)} day${daysSince(j.intake_at, now) === 1 ? '' : 's'}` })) })
+      rows: open.filter(j => toronto(j) && j.status !== 'Sent to Rolex').map(j => ({ j, note: `${ROLEX_DIRECT(j) ? 'engraving · ' : ''}in ${daysSince(j.intake_at, now)} day${daysSince(j.intake_at, now) === 1 ? '' : 's'}` })) })
     b.push({ key: 'notify', title: 'Call the client: ready', hint: 'Service complete, client not yet called or emailed',
       rows: jobs.filter(j => j.completed_at && !j.client_called_at && !j.client_emailed_at && !['Picked up', 'Cancelled'].includes(j.status)).map(j => ({ j, note: `completed ${fmtDate(j.completed_at)}` })) })
     b.push({ key: 'pickup', title: 'Waiting for pickup', hint: 'In the pickup cabinet',
-      rows: jobs.filter(j => j.status === 'Ready for pickup').map(j => { const n = daysSince(j.cabinet_at || j.completed_at, now); return { j, note: `${n} day${n === 1 ? '' : 's'}`, late: n > 30 } }) })
+      rows: jobs.filter(j => j.status === 'Ready for Pickup').map(j => { const n = daysSince(j.cabinet_at || j.completed_at, now); return { j, note: `${n} day${n === 1 ? '' : 's'}`, late: n > 30 } }) })
     b.push({ key: 'partsin', title: 'Requested parts received', hint: 'Parts the watchmaker asked for (not in the list) are in stock now · press Noted on the job',
       rows: jobs.filter(j => (j.job_part_requests || []).some(r => r.state === 'open' && r.received_at))
         .map(j => { const rs = (j.job_part_requests || []).filter(r => r.state === 'open' && r.received_at); return { j, note: rs.map(r => r.rmc).join(', ') + ' received' } }) })
     b.push({ key: 'invoice', title: 'Ready to invoice', hint: 'Done, no invoice yet',
-      rows: jobs.filter(j => j.status === 'Done' && j.estimate_decision === 'accepted' && !docs(j, 'invoice') && !finishBlockers(j).length).map(j => ({ j, note: 'service complete' })) })
+      rows: jobs.filter(j => j.status === 'Completed' && j.estimate_decision === 'accepted' && !docs(j, 'invoice') && !finishBlockers(j).length).map(j => ({ j, note: 'service complete' })) })
   }
   b.push({ key: 'parts', title: 'Parts short', hint: 'Order in MRWS (Service Manager approves)',
     rows: open.filter(j => (j.job_parts || []).some(l => l.state === 'active' && l.short_qty > 0))

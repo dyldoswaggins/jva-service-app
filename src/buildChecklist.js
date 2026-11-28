@@ -25,7 +25,7 @@ export const CHECKLIST = [
   { id: 'validation-steps', group: 'Information needed', who: 'Dylan', title: 'Watch validation: anything else the Service Manager checks?',
     detail: 'Now: Edge job #, WSC #, MRWS #, bracelet reference (and the watchmaker does the WSR check). Add papers / warranty card / other checks if needed.' },
   { id: 'statuses', group: 'Information needed', who: 'Dylan', title: 'Confirm the status list',
-    detail: 'Estimate, Waiting on parts, On deck, Polishing, Timekeeping, Sent to Toronto, Done, Ready for pickup, Picked up, Cancelled.' },
+    detail: 'Approved, Cancelled, Completed, Declined Service, Estimate Sent to Client, Final Checks, In Service, In Service - Waiting for Parts, Intake, Picked up, Polishing, Ready for Pickup, Sent to Rolex, Timekeeping (Richard, 2026-11-28).' },
 
   // ---- To build ----
   { id: 'dash-manager', group: 'To build', who: 'Claude', done: true, title: 'Service Manager dashboard (built: Dashboard tab, the Service Manager home)',

@@ -92,7 +92,7 @@ const live = {
   },
   async loadPickupJobs() {
     const { data, error } = await supabase.from('jobs').select('id, edge_no, watch_ref, watch_name, serial, classification, service_type, intake_at, completed_at, job_clients(name)')
-      .eq('status', 'Ready for pickup').order('completed_at', { ascending: true })
+      .eq('status', 'Ready for Pickup').order('completed_at', { ascending: true })
     if (error) throw error
     return data
   },

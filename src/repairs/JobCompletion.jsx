@@ -9,7 +9,7 @@ export default function JobCompletion({ job, can, userId, who, actions, onChange
   const [msg, setMsg] = useState('')
   const [handing, setHanding] = useState(false)
   const edit = can.edit || can.bench
-  const toronto = job.classification === 'Vintage' || job.status === 'Sent to Toronto' || job.estimate_source === 'rolex'
+  const toronto = job.classification === 'Vintage' || job.status === 'Sent to Rolex' || job.estimate_source === 'rolex'
   const warranty = job.service_type === 'Warranty'
   const docs = job.job_docs || []
   const has = k => docs.some(d => d.kind === k)
@@ -92,13 +92,13 @@ export default function JobCompletion({ job, can, userId, who, actions, onChange
           <T k="cabinet_at" label="In the pickup cabinet (watch, invoice in envelope, warranty papers)" on={job.cabinet_at} />
         </div>
       </div>
-      {job.status === 'Ready for pickup'
+      {job.status === 'Ready for Pickup'
         ? (handing ? <Handover job={job} actions={actions} onCancel={() => setHanding(false)} onDone={() => { setHanding(false); onChange() }} />
           : <p className="flagline good">Ready for pickup since {fmtDate(job.completed_at)}. Sales hands it over from the Pickup screen (photo ID).
             {can.intake && <button type="button" className="btn" onClick={() => setHanding(true)}>Hand over now</button>}</p>)
         : edit && (
           <div className="actions">
-            <button type="button" className="btn solid" disabled={!ready} onClick={() => run({ status: 'Ready for pickup' }, `${job.edge_no}: ready for pickup`)}>Mark ready for pickup</button>
+            <button type="button" className="btn solid" disabled={!ready} onClick={() => run({ status: 'Ready for Pickup' }, `${job.edge_no}: ready for pickup`)}>Mark ready for pickup</button>
             {!ready && <span className="msg">Still needed: {missing.join(', ')}.</span>}
           </div>
         )}

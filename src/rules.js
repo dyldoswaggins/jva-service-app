@@ -48,7 +48,11 @@ export const SERVICE_TYPES = ['CTR', 'Partial', 'Warranty', 'Quick Service', 'En
 // Engraving requests go straight to Rolex Toronto: no watchmaker assessment, estimate or bench queue (Dylan, 2026-11-12)
 export const ROLEX_DIRECT = j => j?.service_type === 'Engraving'
 // Serviced in our workshop (not Vintage / engraving / sent to Toronto / Rolex's own estimate)
-export const inStoreService = j => !(j?.classification === 'Vintage' || ROLEX_DIRECT(j) || j?.status === 'Sent to Toronto' || j?.estimate_source === 'rolex')
+// Estimate stage (Richard, 2026-11-28, migration 047): before the client approves. Stock comes off when a job leaves it
+// (except to Declined Service or Cancelled); the watchmaker's prompts must be answered first.
+export const PRE = ['Intake', 'Estimate Sent to Client']
+export const isPre = j => PRE.includes(j?.status)
+export const inStoreService = j => !(j?.classification === 'Vintage' || ROLEX_DIRECT(j) || j?.status === 'Sent to Rolex' || j?.estimate_source === 'rolex')
 export const timingPassed = j => (j?.timing || []).slice(-1)[0]?.result === 'pass'
 // Invoice, Done and Ready for pickup wait for a passed timing analysis and the final QC sign-off (Dylan, 2026-11-12)
 export const finishBlockers = j => inStoreService(j) ? [!timingPassed(j) && 'timing analysis passed', !j?.qc_at && 'final QC signed off'].filter(Boolean) : []
@@ -280,10 +284,10 @@ const hasDoc = (j, k) => (j.job_docs || []).some(d => d.kind === k)
 export function jobStage(j) {
   const wm = j.assigned_to || 'the watchmaker'
   if (['Picked up', 'Cancelled'].includes(j.status)) return { who: null, step: 'closed', label: j.status }
-  if (j.status === 'Sent to Toronto') return { who: 'rolex', step: 'toronto', label: 'At Rolex Toronto' }
+  if (j.status === 'Sent to Rolex') return { who: 'rolex', step: 'toronto', label: 'At Rolex Toronto' }
   if (ROLEX_DIRECT(j) || j.classification === 'Vintage') return { who: 'manager', step: 'toronto', label: 'Service manager: send to Rolex Toronto' }
-  if (j.completed_at || ['Done', 'Ready for pickup'].includes(j.status)) return { who: 'manager', step: 'finish', label: 'Service manager: call the client, pickup, invoice' }
-  if (j.status === 'Estimate' && !j.estimate_decision) {
+  if (j.completed_at || ['Completed', 'Ready for Pickup'].includes(j.status)) return { who: 'manager', step: 'finish', label: 'Service manager: call the client, pickup, invoice' }
+  if (isPre(j) && !j.estimate_decision) {
     if (!j.assigned_to) return { who: 'manager', step: 'assign', label: 'Service manager: assign a watchmaker' }
     if (!j.assessed_at) return { who: 'watchmaker', step: 'assess', label: `With ${wm}: assessment` }
     return { who: 'manager', step: 'estimate', label: hasDoc(j, 'estimate') ? 'Service manager: waiting for the client' : 'Service manager: estimate to prepare' }

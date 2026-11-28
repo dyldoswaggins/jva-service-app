@@ -1,3 +1,4 @@
+import { isPre, PRE } from './rules.js'
 // Demo mode for local development only (npm run dev, then add ?demo to the address).
 // Loads the data/ export into memory. Never included in the public build.
 export function makeDemo() {
@@ -96,17 +97,17 @@ export function makeDemo() {
     },
     // ---------- jobs (in memory) ----------
     async addContact(jobId, method, direction, summary) { const s = await load(); const j = s.jobs.find(x => x.id === jobId); j.job_contacts = [...(j.job_contacts || []), { id: crypto.randomUUID(), job_id: jobId, at: new Date().toISOString(), by_user: me.id, method, direction, summary }] },
-    async loadPickupJobs() { const s = await load(); return (s.jobs || []).filter(j => j.status === 'Ready for pickup').map(j => ({ ...j })) },
+    async loadPickupJobs() { const s = await load(); return (s.jobs || []).filter(j => j.status === 'Ready for Pickup').map(j => ({ ...j })) },
     async markPickedUp(jobId, checklist) {
       if (!checklist?.id_checked) throw new Error("Check the client's government photo ID first")
       const s = await load(), j = s.jobs.find(x => x.id === jobId)
-      if (j.status !== 'Ready for pickup') throw new Error('This watch is not ready for pickup')
+      if (j.status !== 'Ready for Pickup') throw new Error('This watch is not ready for pickup')
       j.job_status_log.push({ id: crypto.randomUUID(), status: 'Picked up', by_user: me.id, at: new Date().toISOString() })
       Object.assign(j, { status: 'Picked up', picked_up_at: new Date().toISOString(), picked_up_by: me.id, pickup_checklist: checklist })
     },
     async loadStatuses() {
-      return ['Estimate', 'Waiting on parts', 'On deck', 'Polishing', 'Timekeeping', 'Sent to Toronto', 'Done', 'Ready for pickup', 'Picked up', 'Cancelled']
-        .map((name, i) => ({ name, ord: i, kind: ['Done', 'Ready for pickup', 'Picked up'].includes(name) ? 'done' : name === 'Cancelled' ? 'cancelled' : name === 'Sent to Toronto' ? 'away' : 'open' }))
+      return ['Approved', 'Cancelled', 'Completed', 'Declined Service', 'Estimate Sent to Client', 'Final Checks', 'In Service', 'In Service - Waiting for Parts', 'Intake', 'Picked up', 'Polishing', 'Ready for Pickup', 'Sent to Rolex', 'Timekeeping']
+        .map((name, i) => ({ name, ord: i, kind: ['Completed', 'Ready for Pickup', 'Picked up'].includes(name) ? 'done' : name === 'Cancelled' ? 'cancelled' : name === 'Sent to Rolex' ? 'away' : 'open' }))
     },
     async loadJobs({ deleted = false } = {}) {
       const s = await load()
@@ -213,11 +214,11 @@ export function makeDemo() {
       if (job.edge_no && s.jobs.some(j => j.edge_no === job.edge_no)) throw new Error(`Job ${job.edge_no} already exists`)
       const id = crypto.randomUUID(), at = new Date().toISOString()
       if (!job.edge_no) { const d = new Date().toLocaleDateString('en-CA').slice(2).replace(/-/g, ''); job = { ...job, edge_no: `P${d}-${String(s.jobs.filter(j => j.edge_no.startsWith('P' + d)).length + 1).padStart(2, '0')}` } }
-      s.jobs.unshift({ id, ...job, watch_ref: (job.watch_ref || '').toUpperCase(), status: 'Estimate', intake_by: me.id, intake_at: at, extra_lines: [],
+      s.jobs.unshift({ id, ...job, watch_ref: (job.watch_ref || '').toUpperCase(), status: 'Intake', intake_by: me.id, intake_at: at, extra_lines: [],
         job_clients: client ? { job_id: id, ...client } : null, job_photos: [],
         job_conditions: conditions.map(c => ({ id: crypto.randomUUID(), job_id: id, ...c, source: 'intake', state: 'to_confirm', by_user: me.id, at })),
         job_requests: requests.map(r => ({ id: crypto.randomUUID(), job_id: id, ...r, state: 'to_review', by_user: me.id, at })),
-        job_status_log: [{ id: crypto.randomUUID(), status: 'Estimate', by_user: me.id, at }], job_docs: [] })
+        job_status_log: [{ id: crypto.randomUUID(), status: 'Intake', by_user: me.id, at }], job_docs: [] })
       return id
     },
     async updateJob(id, fields) {
@@ -230,7 +231,7 @@ export function makeDemo() {
       if (['serial', 'watch_ref', 'watch_name', 'bracelet_ref', 'bracelet', 'dial', 'dial_ref'].some(k => k in fields && j[k] && (fields[k] ?? null) !== j[k])) j.ident_changed_at = new Date().toISOString()
       if (fields.status && fields.status !== j.status) j.job_status_log.push({ id: crypto.randomUUID(), status: fields.status, by_user: me.id, at: new Date().toISOString() })
       // stock comes off when the job leaves Estimate (mirrors take_job_stock)
-      if (j.status === 'Estimate' && fields.status && !['Estimate', 'Cancelled'].includes(fields.status) && !j.stock_taken_at) {
+      if (isPre(j) && fields.status && ![...PRE, 'Declined Service', 'Cancelled'].includes(fields.status) && !j.stock_taken_at) {
         for (const l of (j.job_parts || []).filter(x => x.state === 'active' && x.consumed_qty < x.qty)) {
           const p = s.parts.get(l.part_id), want = l.qty - l.consumed_qty, take = Math.min(want, p.qty ?? 0)
           s.parts.set(p.id, { ...p, qty: (p.qty ?? 0) - take }); l.consumed_qty += take; l.short_qty = want - take
@@ -287,7 +288,7 @@ export function makeDemo() {
     async queueEta(jobId = null) {
       const s = await load(), st = await this.loadSettings(), jobs = s.jobs || []
       const me_ = jobs.find(j => j.id === jobId)
-      const ahead = jobs.filter(j => !['Done', 'Cancelled', 'Sent to Toronto'].includes(j.status) && j.classification !== 'Vintage' && (!me_ || (j.id !== jobId && j.intake_at < me_.intake_at))).length
+      const ahead = jobs.filter(j => !['Completed', 'Cancelled', 'Sent to Rolex'].includes(j.status) && j.classification !== 'Vintage' && (!me_ || (j.id !== jobId && j.intake_at < me_.intake_at))).length
       const d = new Date(); d.setDate(d.getDate() + Math.ceil((ahead + 1) / Math.max(st.bench.watches_per_week, 0.5)) * 7 + (st.bench.parts_wait_days || 0))
       return { ahead, eta: d.toISOString().slice(0, 10) }
     },

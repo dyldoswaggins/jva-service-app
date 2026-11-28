@@ -1,4 +1,4 @@
-import { benchPrompts, fmtDate, maskSerial, watchLine } from '../rules.js'
+import { benchPrompts, fmtDate, maskSerial, watchLine, isPre } from '../rules.js'
 
 // One job as a compact card for the watchmaker screens (Richard, 2026-11-28):
 // job # · client name, then the watch, then service and the one thing that matters now (right).
@@ -16,7 +16,7 @@ export default function JobCard({ j, onOpen, right, time }) {
       <span className="jcard-watch">{watchLine(j)}{j.serial ? <span className="msg"> · {maskSerial(j.serial)}</span> : ''}</span>
       <span className="jcard-foot">
         <span className="msg">{[j.service_type, j.classification].filter(Boolean).join(' · ')}</span>
-        {j.status === 'Estimate' && n > 0 && <b className="tag warn">{n} to confirm</b>}
+        {isPre(j) && n > 0 && <b className="tag warn">{n} to confirm</b>}
         <span className="grow" />
         {time != null && <span className="msg">{time}</span>}
         {right ? <span className={right.warn ? 'tag warn' : 'jcard-right'}>{right.warn ? '⚠ ' : ''}{right.text}</span>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../data.js'
-import { CONDITIONS, ROLEX_DIRECT, finishBlockers, jobStage, benchPrompts, isProvisional, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine } from '../rules.js'
+import { CONDITIONS, ROLEX_DIRECT, finishBlockers, jobStage, benchPrompts, isProvisional, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine, isPre, PRE } from '../rules.js'
 import JobParts from './JobParts.jsx'
 import JobServiceInfo from './JobServiceInfo.jsx'
 import JobDocuments from './JobDocuments.jsx'
@@ -79,9 +79,9 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   `${component} ${term.toLowerCase()} added`)
 
   const setStatus = async s => {
-    if (['Done', 'Ready for pickup', 'Picked up'].includes(s) && finishBlockers(job).length)
+    if (['Completed', 'Ready for Pickup', 'Picked up'].includes(s) && finishBlockers(job).length)
       return setMsg(`Not yet: ${finishBlockers(job).join(' and ')} first (Timing analysis panel).`)
-    if (!direct && job.status === 'Estimate' && s !== 'Estimate' && s !== 'Cancelled' && pending)
+    if (!direct && isPre(job) && !PRE.includes(s) && s !== 'Declined Service' && s !== 'Cancelled' && pending)
       return setMsg(`Answer the ${pending} prompt${pending === 1 ? '' : 's'} first (WSR check, condition and client requests).`)
     const prev = job.status
     await run(() => api.updateJob(id, { status: s }))
@@ -256,7 +256,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
       onChange={async () => { await load(); await actions.reload() }} printPdf={printPdf} />
   )
   // ---- completion → ready for pickup (Workflow 9–11), contact log ----
-  const completion = job.status !== 'Estimate' && <JobCompletion job={job} can={can} userId={userId} who={who} actions={actions} onChange={load} />
+  const completion = !isPre(job) && <JobCompletion job={job} can={can} userId={userId} who={who} actions={actions} onChange={load} />
   const contacts = can.edit && <JobContacts job={job} who={who} actions={actions} onChange={load} />
 
   // ---- watch details (declaration) ----
@@ -357,15 +357,15 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   // Overview → Assess → Parts → Timing & QC → Finish, plus Records. Opens on the step the job is at; ✓ = step done.
   if (canBench && !can.edit) {
     const inHouse = !direct && job.classification !== 'Vintage'
-    const finished = ['Done', 'Ready for pickup', 'Picked up'].includes(job.status)
+    const finished = ['Completed', 'Ready for Pickup', 'Picked up'].includes(job.status)
     const steps = [
       ['overview', 'Overview', false],
-      ...(!direct ? [['assess', 'Assess', !!job.assessed_at || (bp === 0 && job.status !== 'Estimate')]] : []),
+      ...(!direct ? [['assess', 'Assess', !!job.assessed_at || (bp === 0 && !isPre(job))]] : []),
       ...(inHouse ? [['parts', 'Parts', !!job.stock_taken_at], ['timing', 'Timing & QC', finishBlockers(job).length === 0 && !!job.qc_at]] : []),
-      ...(job.status !== 'Estimate' ? [['finish', 'Finish', !!job.completed_at || finished]] : []),
+      ...(!isPre(job) ? [['finish', 'Finish', !!job.completed_at || finished]] : []),
       ['records', 'Records', false],
     ]
-    const at = direct ? 'overview' : job.status === 'Estimate' ? (inHouse && bp === 0 ? 'parts' : 'assess') : finished || job.completed_at ? 'finish'
+    const at = direct ? 'overview' : isPre(job) ? (inHouse && bp === 0 ? 'parts' : 'assess') : finished || job.completed_at ? 'finish'
       : inHouse ? (!job.stock_taken_at ? 'parts' : finishBlockers(job).length || !job.qc_at ? 'timing' : 'finish') : 'finish'
     const step = steps.some(s => s[0] === tab) ? tab : at
     const idx = steps.findIndex(s => s[0] === step)
@@ -373,7 +373,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     const stage = jobStage(job)
     // Next step button, big and solid, at the top (Now line) and the bottom of each step (Richard, 2026-11-28)
     // Timing & QC opens only once the assessment is sent to the service manager (Richard, 2026-11-28)
-    const locked = k => k === 'timing' && job.status === 'Estimate' && !job.assessed_at
+    const locked = k => k === 'timing' && isPre(job) && !job.assessed_at
     const nextBtn = next && next[0] !== 'records' ? (locked(next[0])
       ? <button type="button" className="btn solid wm-nextbtn" disabled title="Send to service manager first (step Parts)">Send to service manager first</button>
       : <button type="button" className="btn solid wm-nextbtn" onClick={() => { setTab(next[0]); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next: {next[1]} →</button>) : null
@@ -405,9 +405,9 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           {/* Service overview (handling, exclusions, pre-cleaning, remarks) above the work, in Assess (Richard, 2026-11-28) */}
           {overview}
           {assessment}
-          {job.status === 'Estimate' && (inHouse ? <p className="msg">Next: choose the parts (step Parts), then send it to the service manager.</p> : sendIt)}
+          {isPre(job) && (inHouse ? <p className="msg">Next: choose the parts (step Parts), then send it to the service manager.</p> : sendIt)}
         </>}
-        {step === 'parts' && <>{parts}{job.status === 'Estimate' && sendIt}</>}
+        {step === 'parts' && <>{parts}{isPre(job) && sendIt}</>}
         {step === 'timing' && timing}
         {step === 'finish' && <ServiceDone job={job} actions={actions} onChange={load} />}
         {step === 'records' && filed}

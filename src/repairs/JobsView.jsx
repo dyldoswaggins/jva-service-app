@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../data.js'
-import { benchPrompts, fmtDate, jobStage, maskSerial, openPrompts } from '../rules.js'
+import { benchPrompts, fmtDate, jobStage, maskSerial, openPrompts, isPre } from '../rules.js'
 import IntakeView from './IntakeView.jsx'
 import JobView from './JobView.jsx'
 import TodoPanel from './TodoPanel.jsx'
@@ -83,7 +83,7 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
                   <li key={j.id}>
                     <button type="button" aria-current={mode.view === 'job' && mode.id === j.id} onClick={() => open(j.id)}>
                       <span className="jref">{j.edge_no}</span>
-                      <span className={`pill k-${j.status === 'Estimate' ? 'estimate' : kind(j.status)}`}>{j.status}</span>
+                      <span className={`pill k-${isPre(j) ? 'estimate' : kind(j.status)}`}>{j.status}</span>
                       <span className="nm">{[client, model || maskSerial(j.serial)].filter(Boolean).join(' · ') || j.service_type}</span>
                       <span className="nm"><WmTag name={j.assigned_to} names={wmNames} small /></span>
                       {(() => { const st = jobStage(j); return st.who === 'manager' ? <span className="nm todo">{st.label.replace(/^Service manager: /, '')}</span> : st.who === 'watchmaker' ? <span className="nm">{st.label}{n > 0 ? ` · ${n} to confirm` : ''}</span> : null })()}
@@ -158,20 +158,21 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
 const STAGES = [
   ['assess', 'To assess', 'WSR check, conditions, requests, necessary and optional work'],
   ['client', 'With the service manager', 'assigning, estimate, client decision, confirmation'],
-  ['parts', 'Waiting on parts', 'approved, parts ordered'],
-  ['ready', 'Ready for the bench', 'approved, next up'],
-  ['bench', 'On the bench', 'polishing, timekeeping, final QC'],
-  ['away', 'At Rolex Toronto', 'sent away'],
-  ['finished', 'Finished', 'done, ready for pickup, picked up'],
-  ['other', 'Other', 'cancelled'],
+  ['parts', 'Waiting for parts', 'in service, parts ordered'],
+  ['ready', 'Ready for the bench', 'approved / in service, next up'],
+  ['bench', 'On the bench', 'polishing, timekeeping, final checks'],
+  ['away', 'Sent to Rolex', 'at Rolex Toronto'],
+  ['finished', 'Finished', 'completed, ready for pickup, picked up'],
+  ['other', 'Other', 'declined service, cancelled'],
 ]
 function stageOf(j, kind) {
-  if (j.status === 'Estimate') return jobStage(j).step === 'assess' ? 'assess' : 'client'
-  if (j.status === 'Waiting on parts') return 'parts'
-  if (j.status === 'On deck') return 'ready'
-  if (['Polishing', 'Timekeeping'].includes(j.status)) return 'bench'
-  if (j.status === 'Sent to Toronto' || kind(j.status) === 'away') return 'away'
-  if (['Done', 'Ready for pickup', 'Picked up'].includes(j.status)) return 'finished'
+  if (isPre(j)) return jobStage(j).step === 'assess' ? 'assess' : 'client'
+  if (j.status === 'In Service - Waiting for Parts') return 'parts'
+  if (['Approved', 'In Service'].includes(j.status)) return 'ready'
+  if (j.status === 'Declined Service') return 'other'
+  if (['Polishing', 'Timekeeping', 'Final Checks'].includes(j.status)) return 'bench'
+  if (j.status === 'Sent to Rolex' || kind(j.status) === 'away') return 'away'
+  if (['Completed', 'Ready for Pickup', 'Picked up'].includes(j.status)) return 'finished'
   if (kind(j.status) === 'done') return 'finished'
   if (kind(j.status) === 'cancelled') return 'other'
   return 'bench'

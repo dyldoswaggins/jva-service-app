@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import PartRequests from './PartRequests.jsx'
 import { api } from '../data.js'
-import { ORDER_LIMIT, fitsModel, locStr, modelId, money, num, termsFor } from '../rules.js'
+import { ORDER_LIMIT, fitsModel, locStr, modelId, money, num, termsFor, isPre } from '../rules.js'
 import { isBacked } from '../docs/lines.js'
 
 const KIND = { ctr_kit: 'CTR kit', in_ctr: 'In CTR', upgrade: 'Upgrade', billable: 'Billable' }
@@ -37,7 +37,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
 
   // CTR kit loads by itself for the watchmaker: nothing to enter
   useEffect(() => {
-    if (can.bench && job.service_type === 'CTR' && fam && kit.some(k => k.auto) && !(job.job_parts || []).some(l => l.kind === 'ctr_kit') && job.status === 'Estimate')
+    if (can.bench && job.service_type === 'CTR' && fam && kit.some(k => k.auto) && !(job.job_parts || []).some(l => l.kind === 'ctr_kit') && isPre(job))
       api.buildKit(job.id).then(n => { if (n) { actions.say(`CTR kit loaded: ${n} parts (${fam})`); onChange() } }).catch(e => setMsg(e.message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job.id, fam, kit.length, kitLines.length, job.service_type])
