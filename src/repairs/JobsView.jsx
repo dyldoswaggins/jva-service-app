@@ -120,7 +120,7 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
         <input type="search" placeholder="Job #, serial (last 4), ref, Rolex #, MRWS #" value={q} onChange={e => setQ(e.target.value)} style={{ width: 300 }} aria-label="Find job" />
         {can.intake && <button type="button" className="btn solid" onClick={() => setMode({ view: 'intake' })}>Take in a watch</button>}
       </div>
-      <div className="chips small">
+      <div className="chips small jobfilter">
         {[['open', 'In progress'], ['finished', 'Finished'], ['all', 'All']].map(([k, l]) => (
           <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>
         ))}
