@@ -3,6 +3,7 @@ import { api } from './data.js'
 import { jobStage, fmtDate, inStoreService, openPrompts, timingPassed, watchLine } from './rules.js'
 import { dueFrom } from './repairs/TodoPanel.jsx'
 import { WmScope } from './repairs/Assign.jsx'
+import JobCard from './repairs/JobCard.jsx'
 import { useWatchmakerScope, useWatchmakers, wmClass } from './watchmakers.js'
 
 // Watchmaker dashboard ("Bench", the watchmaker's home): what to assess, what's next on the bench and what each watch still needs.
@@ -27,7 +28,7 @@ export default function WatchmakerDashboard({ onOpenJob }) {
   const names = useWatchmakers()
   const [scope, setScope] = useWatchmakerScope() // All / one watchmaker / Unassigned, kept on this device
   const ownerOf = j => (j.assigned_to && names.includes(j.assigned_to) ? j.assigned_to : null)
-  const load = () => api.loadJobs().then(setJobs).catch(e => setErr(e.message))
+  const load = () => api.loadJobs({ names: true }).then(setJobs).catch(e => setErr(e.message))
   useEffect(() => {
     load()
     api.loadStatuses().then(setStatuses).catch(() => {})
@@ -83,53 +84,35 @@ export default function WatchmakerDashboard({ onOpenJob }) {
         <Tile label="5 · Done this week" value={`${m.doneWeek} / ${m.wpw}`} sub="services completed vs target" />
       </div>
 
-      {(scope === 'all' ? [...names, null] : [scope === 'none' ? null : scope]).map(o => {
-        // One block per watchmaker in their colour (Richard, 2026-11-27)
+      {/* Watchmakers side by side (Richard, 2026-11-28): one column each in their colour, job cards with the client name */}
+      <div className="wmcols">
+      {(scope === 'all' ? [...names, ...(m.assess.some(x => !ownerOf(x.j)) || m.bench.some(j => !ownerOf(j)) ? [null] : [])] : [scope === 'none' ? null : scope]).map(o => {
         const assess = m.assess.filter(x => ownerOf(x.j) === o), bench = m.bench.filter(j => ownerOf(j) === o)
         return (
-      <section key={o || 'none'} className={'wmblock ' + wmClass(o, names)}>
-      <div className="wmblock-h"><b>{o || 'Unassigned'}</b> <span className="msg">{assess.length} to assess · {bench.length} on the bench</span></div>
-      <section className="panel">
-        <h3>To assess <span className="msg">· assigned by the service manager: prompts, parts and work, then Send to service manager</span></h3>
-        {assess.length ? (
-          <table className="imp jobs">
-            <thead><tr><th>Job #</th><th>Watch</th><th>Service</th><th className="r">Prompts</th><th>Estimate</th><th className="r">Time on job</th></tr></thead>
-            <tbody>{assess.map(({ j, due }) => { const l = left(due); return (
-              <tr key={j.id} className="click" onClick={() => onOpenJob(j.id)}>
-                <td className="mono b">{j.edge_no}</td><td>{watchLine(j)}</td><td>{j.service_type}{j.classification ? <span className="msg"> · {j.classification}</span> : ''}</td>
-                <td className="r">{openPrompts(j)}</td><td className={l.late ? 'warn-text' : ''}>{l.late ? '⚠ ' : ''}{l.t}</td><td className="r">{mins(time[j.id])}</td>
-              </tr>
-            ) })}</tbody>
-          </table>
-        ) : <p className="msg">Nothing to assess. ✓</p>}
-      </section>
-
-      <section className="panel">
-        <h3>Next up on the bench <span className="msg">· approved work, by ETA</span></h3>
-        {bench.length ? (
-          <table className="imp jobs">
-            <thead><tr><th>Job #</th><th>Watch</th><th>Status</th><th>Next step</th><th>ETA</th><th className="r">Time on job</th></tr></thead>
-            <tbody>{bench.map(j => { const n = nextStep(j), e = etaOf(j), d = e ? daysTo(e) : null; return (
-              <tr key={j.id} className="click" onClick={() => onOpenJob(j.id)}>
-                <td className="mono b">{j.edge_no}</td><td>{watchLine(j)}</td><td>{j.status}</td>
-                <td>{n.warn ? <span className="tag warn">⚠ {n.t}</span> : <b>{n.t}</b>}</td>
-                <td className={d != null && d < 0 ? 'warn-text' : ''}>{e ? `${fmtDate(e)}${d < 0 ? ` · ${-d} day${d === -1 ? '' : 's'} late` : d <= 2 ? ` · in ${d} day${d === 1 ? '' : 's'}` : ''}` : '—'}</td>
-                <td className="r">{mins(time[j.id])}</td>
-              </tr>
-            ) })}</tbody>
-          </table>
-        ) : <p className="msg">No approved work waiting. ✓</p>}
-      </section>
-
-      </section>
+          <section key={o || 'none'} className={'wmcol ' + wmClass(o, names)}>
+            <div className="wmcol-h"><b>{o || 'Unassigned'}</b> <span className="msg">{assess.length} to assess · {bench.length} on the bench</span></div>
+            <div className="wmcol-stage">
+              <div className="stage-h" title="Assigned by the service manager: prompts, parts and work, then Send to service manager"><b>To assess</b> <span className="msg">{assess.length}</span></div>
+              {assess.length ? assess.map(({ j, due }) => { const l = left(due); return <JobCard key={j.id} j={j} onOpen={onOpenJob} time={mins(time[j.id])} right={{ text: 'estimate ' + l.t, warn: l.late }} /> })
+                : <p className="msg">Nothing to assess. ✓</p>}
+            </div>
+            <div className="wmcol-stage">
+              <div className="stage-h" title="Approved work, by ETA"><b>Next up on the bench</b> <span className="msg">{bench.length}</span></div>
+              {bench.length ? bench.map(j => { const n = nextStep(j), e = etaOf(j), d = e ? daysTo(e) : null
+                const when = e ? (d < 0 ? -d + ' day' + (d === -1 ? '' : 's') + ' late' : 'ETA ' + fmtDate(e)) : ''
+                return <JobCard key={j.id} j={j} onOpen={onOpenJob} time={mins(time[j.id])} right={{ text: n.t + (when ? ' · ' + when : ''), warn: n.warn || (d != null && d < 0) }} /> })
+                : <p className="msg">No approved work waiting. ✓</p>}
+            </div>
+          </section>
         )
       })}
+      </div>
 
       {m.parts.length > 0 && (
         <section className="panel">
           <h3>Parts short <span className="msg">· ordered in MRWS by the Service Manager</span></h3>
           <ul className="plain">{m.parts.map(j => (
-            <li key={j.id}><button type="button" className="link" onClick={() => onOpenJob(j.id)}><b className="mono">{j.edge_no}</b> {watchLine(j)}</button>
+            <li key={j.id}><button type="button" className="link" onClick={() => onOpenJob(j.id)}><b className="mono">{j.edge_no}</b>{j.client_name ? ' · ' + j.client_name : ''} {watchLine(j)}</button>
               <span className="msg"> · {short(j)} part{short(j) === 1 ? '' : 's'} short · {j.status}</span></li>
           ))}</ul>
         </section>

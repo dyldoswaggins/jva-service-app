@@ -120,9 +120,10 @@ export function makeDemo() {
         [{ request: 'Perform complete overhaul', note: 'Modern CTR' }, { request: 'Refinish case and bracelet', note: '' }, { request: 'Replace crystal', note: '' }],
         { name: 'Sample Client' })
       }
-      return (s.jobs || []).filter(j => !!j.deleted_at === deleted).map(j => ({ ...j }))
+      return (s.jobs || []).filter(j => !!j.deleted_at === deleted).map(j => ({ ...j, client_name: j.job_clients?.name || null }))
     },
-    async loadJob(id) { const s = await load(); return { ...s.jobs.find(j => j.id === id) } },
+    async loadJob(id) { const s = await load(); const j = s.jobs.find(x => x.id === id); return { ...j, client_name: j.job_clients?.name || null } },
+    async clientNames(jobs) { return jobs },
     async saveJobClient(jobId, fields) { const s = await load(); const j = s.jobs.find(x => x.id === jobId); j.job_clients = { job_id: jobId, ...(j.job_clients || {}), ...fields } },
     async setJobPartPrice(lineId, retail) { const s = await load(); for (const j of s.jobs) { const l = (j.job_parts || []).find(x => x.id === lineId); if (l) l.retail = retail } },
     async recordDecision(jobId, { refused, accepted, declined, extra }) {

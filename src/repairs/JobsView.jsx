@@ -4,6 +4,7 @@ import { fmtDate, jobStage, maskSerial, openPrompts } from '../rules.js'
 import IntakeView from './IntakeView.jsx'
 import JobView from './JobView.jsx'
 import TodoPanel from './TodoPanel.jsx'
+import JobCard from './JobCard.jsx'
 import { WmScope, WmTag } from './Assign.jsx'
 import { useWatchmakerScope, useWatchmakers, wmClass } from '../watchmakers.js'
 
@@ -26,7 +27,7 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
   // "Deleted" filter: the intakes hidden with Delete this intake (Service Manager), loaded on their own
   const deletedView = useRef(false)
   deletedView.current = filter === 'deleted'
-  const load = () => api.loadJobs({ clients: sav, deleted: deletedView.current }).then(setJobs).catch(e => setErr(e.message))
+  const load = () => api.loadJobs({ clients: sav, names: !sav, deleted: deletedView.current }).then(setJobs).catch(e => setErr(e.message))
   useEffect(() => { api.loadStatuses().then(setStatuses).catch(() => {}) }, [])
   useEffect(() => { setJobs(null); load() }, [filter === 'deleted'])
   useEffect(() => api.subscribe({ onJob: () => load() }), [])
@@ -131,39 +132,23 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
         const owners = scope === 'all' ? [...wmNames, null] : [scope === 'none' ? null : scope]
         const mine = o => shown.filter(j => (o ? j.assigned_to === o : !j.assigned_to || !wmNames.includes(j.assigned_to)))
         const blocks = owners.map(o => [o, mine(o)]).filter(([o, l]) => l.length || o)
-        return blocks.map(([o, jl]) => (
-          <section key={o || 'none'} className={`wmblock ${wmClass(o, wmNames)}`}>
-            <div className="wmblock-h"><b>{o || 'Unassigned'}</b> <span className="msg">{jl.length} job{jl.length === 1 ? '' : 's'}</span></div>
-            {!jl.length && <p className="msg">No jobs assigned.</p>}
-            {STAGES.map(([key, label, hint]) => [label, hint, jl.filter(j => stageOf(j, kind) === key)]).filter(g => g[2].length).map(([label, hint, list]) => (
-          <section key={label}>
-            <div className="stage-h"><b>{label}</b> <span className="msg">{list.length} · {hint}</span></div>
-            <div className="imp-wrap">
-              <table className="imp jobs">
-                <thead><tr><th>Job #</th><th>Watch</th><th>Serial</th><th>Service</th><th>Status</th><th>To confirm</th><th>In since</th><th>ETA</th></tr></thead>
-                <tbody>
-                  {list.map(j => {
-                    const n = openPrompts(j)
-                    return (
-                      <tr key={j.id} className="click" onClick={() => setMode({ view: 'job', id: j.id })}>
-                        <td className="mono b">{j.edge_no}</td>
-                        <td>{[j.watch_ref, j.watch_name].filter(Boolean).join(' · ')}</td>
-                        <td className="mono">{maskSerial(j.serial)}</td>
-                        <td>{j.service_type}{j.classification ? <span className="msg"> · {j.classification}</span> : ''}</td>
-                        <td>{j.status}</td>
-                        <td>{n ? <b className="tag warn">{n} to confirm</b> : <span className="msg">✓</span>}</td>
-                        <td>{fmtDate(String(j.intake_at).slice(0, 10))}</td>
-                        <td>{j.eta_override ? <b>{fmtDate(j.eta_override)}</b> : j.eta_quoted ? fmtDate(j.eta_quoted) : ''}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+        // Watchmakers side by side (Richard, 2026-11-28): one column each in their colour, stages in workshop order, job cards
+        return (
+          <div className="wmcols">
+            {blocks.map(([o, jl]) => (
+              <section key={o || 'none'} className={'wmcol ' + wmClass(o, wmNames)}>
+                <div className="wmcol-h"><b>{o || 'Unassigned'}</b> <span className="msg">{jl.length} job{jl.length === 1 ? '' : 's'}</span></div>
+                {!jl.length && <p className="msg">No jobs assigned.</p>}
+                {STAGES.map(([key, label, hint]) => [label, hint, jl.filter(j => stageOf(j, kind) === key)]).filter(g => g[2].length).map(([label, hint, list]) => (
+                  <div key={label} className="wmcol-stage">
+                    <div className="stage-h" title={hint}><b>{label}</b> <span className="msg">{list.length}</span></div>
+                    {list.map(j => <JobCard key={j.id} j={j} onOpen={id => setMode({ view: 'job', id })} />)}
+                  </div>
+                ))}
+              </section>
             ))}
-          </section>
-        ))
+          </div>
+        )
       })() : <p className="msg">No jobs here yet.</p>}
     </div>
   )
@@ -172,7 +157,7 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
 // Watchmaker list: stages in workshop order
 const STAGES = [
   ['assess', 'To assess', 'WSR check, conditions, requests, necessary and optional work'],
-  ['client', 'With the client', 'estimate sent or being prepared; waiting for the decision'],
+  ['client', 'With the service manager', 'assigning, estimate, client decision, confirmation'],
   ['parts', 'Waiting on parts', 'approved, parts ordered'],
   ['ready', 'Ready for the bench', 'approved, next up'],
   ['bench', 'On the bench', 'polishing, timekeeping, final QC'],
@@ -181,7 +166,7 @@ const STAGES = [
   ['other', 'Other', 'cancelled'],
 ]
 function stageOf(j, kind) {
-  if (j.status === 'Estimate') return openPrompts(j) > 0 ? 'assess' : 'client'
+  if (j.status === 'Estimate') return jobStage(j).step === 'assess' ? 'assess' : 'client'
   if (j.status === 'Waiting on parts') return 'parts'
   if (j.status === 'On deck') return 'ready'
   if (['Polishing', 'Timekeeping'].includes(j.status)) return 'bench'

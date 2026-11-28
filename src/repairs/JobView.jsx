@@ -358,7 +358,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
       <div className="job wm">
         <div className="actions wm-head">
           <button type="button" className="btn" onClick={onBack}>← Jobs</button>
-          <h2 className="grow"><span className="mono">{job.edge_no}</span> · {watchLine(job)}</h2>
+          <h2 className="grow"><span className="mono">{job.edge_no}</span>{job.client_name ? <> · {job.client_name}</> : null} · {watchLine(job)}</h2>
           {timer}
           <label className="wm-status">Status {statusSelect}</label>
         </div>

@@ -105,18 +105,31 @@ const live = {
     if (error) throw error
     return data
   },
-  async loadJobs({ clients = false, deleted = false } = {}) {
+  // Client name only (migration 043, Richard 2026-11-28): watchmakers and Admin see the name next to the job number
+  async clientNames(jobs) {
+    const ids = (jobs || []).map(j => j.id)
+    if (!ids.length) return jobs
+    const { data, error } = await supabase.rpc('job_client_names', { p_job_ids: ids })
+    if (error) return jobs
+    const m = new Map((data || []).map(r => [r.job_id, r.name]))
+    for (const j of jobs) j.client_name = m.get(j.id) || j.client_name || null
+    return jobs
+  },
+  async loadJobs({ clients = false, deleted = false, names = false } = {}) {
     // deleted: only the jobs hidden with "Delete this intake" (migration 036); otherwise they're left out everywhere
     // clients: the client's name for the Service Manager's job list (Admin only; RLS shows it to no one else)
     const { data, error } = await supabase.from('jobs')
       .select('*, job_conditions(state), job_requests(state), job_docs(kind, at), job_parts(state, short_qty)' + (clients ? ', job_clients(name)' : '')).filter('deleted_at', deleted ? 'not.is' : 'is', null).order('intake_at', { ascending: false }).limit(500)
     if (error) throw error
-    return data
+    return names ? this.clientNames(data) : data
   },
   async loadJob(id) {
     const { data, error } = await supabase.from('jobs')
       .select('*, job_conditions(*), job_requests(*), job_status_log(*), job_docs(*), job_parts(*), job_photos(*), job_clients(*), job_contacts(*)').eq('id', id).single()
     if (error) throw error
+    const jc = Array.isArray(data.job_clients) ? data.job_clients[0] : data.job_clients
+    if (jc) data.client_name = jc.name || null
+    else await this.clientNames([data]) // watchmakers: the name only (043)
     return data
   },
   async createJob(job, conditions, requests, client = null) {

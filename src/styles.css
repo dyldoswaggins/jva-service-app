@@ -552,3 +552,20 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .handoff .checklist { list-style: none; padding: 0; margin: 4px 0 8px; }
 .handoff .checklist li { padding: 3px 0; }
 .sav-head .confirmbar.delbar { flex-basis: 100%; }
+
+/* Watchmakers side by side + job cards (Richard, 2026-11-28) */
+.wmcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; margin-top: 12px; }
+.wmcol { border-top: 5px solid var(--wm); background: color-mix(in srgb, var(--wm-bg) 40%, var(--surface)); border: 1px solid var(--line); border-top: 5px solid var(--wm); border-radius: 10px; padding: 10px 12px 14px; min-width: 0; }
+.wmcol-h { display: flex; align-items: baseline; gap: 10px; padding: 2px 2px 8px; }
+.wmcol-h b { color: var(--wm); font-size: 19px; }
+.wmcol-stage { margin-top: 8px; }
+.wmcol .stage-h { margin: 6px 0; padding: 5px 9px; }
+.jcard { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 9px 11px; margin: 0 0 8px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-left: 4px solid var(--wm, var(--line)); border-radius: 8px; cursor: pointer; font: inherit; }
+.jcard:hover { background: var(--hover); border-color: var(--wm, var(--focus)); }
+.jcard-top, .jcard-foot { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.jcard-top .mono { font-size: 16px; }
+.jcard-client { font-weight: 600; }
+.jcard-status { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.jcard-watch { font-size: 14px; }
+.jcard-right { font-weight: 600; font-size: 13px; }
+.jcard .grow { flex: 1; }
