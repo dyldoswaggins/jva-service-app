@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../data.js'
+import { useWatchmakers, wmClass } from '../watchmakers.js'
 import { CAT_ORDER, download, fmtTime, isCounted, isLow, locStr, minIsSet, minOf, money, num, toCsv, watchLine } from '../rules.js'
 
 // Inventory tab, Service Manager (Richard, 2026-11-28, migration 048). Sub-tabs:
@@ -153,6 +154,26 @@ function Report({ parts, showCost }) {
   )
 }
 
+// Job needs and To pick (Richard, 2026-11-28): one block per watchmaker in their colour (Unassigned last), jobs oldest first,
+// and a search box (job #, client, watch, watchmaker, part # or name).
+const byIntake = (a, b) => String(a.j.intake_at || '').localeCompare(String(b.j.intake_at || ''))
+const words = q => q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+const jobText = j => [j.edge_no, j.client_name, watchLine(j), j.watch_ref, j.assigned_to || 'unassigned', j.status, j.serial].join(' ').toLowerCase()
+const partText = (l, byId) => [l.rmc, byId.get(l.part_id)?.name, l.name].join(' ').toLowerCase()
+function SearchBox({ q, setQ, placeholder }) {
+  return <input type="search" className="inv-search" value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+}
+function WmGroups({ items, render }) {
+  const names = useWatchmakers()
+  const groups = [...names, null].map(n => ({ n, items: items.filter(x => (names.includes(x.j.assigned_to) ? x.j.assigned_to : null) === n).sort(byIntake) })).filter(g => g.items.length)
+  return groups.map(g => (
+    <section key={g.n || 'none'} className={`inv-wm ${wmClass(g.n, names)}`}>
+      <h3>{g.n || 'Unassigned'} <span className="msg">{new Set(g.items.map(x => x.j.id)).size} job{new Set(g.items.map(x => x.j.id)).size === 1 ? '' : 's'}</span></h3>
+      {render(g.items)}
+    </section>
+  ))
+}
+
 function JobHead({ j, st }) {
   return (
     <div className="inv-jobhead">
@@ -165,6 +186,8 @@ function JobHead({ j, st }) {
 function Needs({ jobs, byId, actions, reload }) {
   const [onlyOrder, setOnlyOrder] = useState(true)
   const [busy, setBusy] = useState(null)
+  const [q, setQ] = useState('')
+  const W = words(q)
   if (!jobs) return <p className="msg">Loading jobs…</p>
   const open = jobs.filter(j => !FINISHED.includes(j.status))
   // Units still needed by jobs that haven't taken stock yet (estimate stage), per part — to see if stock covers them all
@@ -183,6 +206,7 @@ function Needs({ jobs, byId, actions, reload }) {
     const reqs = (j.job_part_requests || []).filter(r => r.state === 'open' && !r.received_at)
     return { j, lines, reqs, needs: lines.some(x => x.i.order) || reqs.length > 0 }
   }).filter(r => r.lines.length || r.reqs.length).filter(r => !onlyOrder || r.needs)
+    .filter(r => !W.length || W.every(w => jobText(r.j).includes(w) || r.lines.some(x => partText(x.l, byId).includes(w)) || r.reqs.some(x => partText(x, byId).includes(w))))
   const reorder = async (p, on) => { try { await api.requestReorder(p.id, on); actions.say(on ? `${p.rmc} added to the Reorder list` : `${p.rmc} off the Reorder list`); await actions.reload?.() } catch (e) { actions.say(e.message) } }
   // Picked tick on every line whose stock is taken (Richard, 2026-11-28): shows as ✓ Picked on the watchmaker's Parts list
   const tick = async (l, on) => { setBusy(l.id); try { const st = await api.pickJobPart(l.id, on); actions.say(on ? `${l.rmc} picked${st === 'In Service' ? ' · job In Service' : ''}` : `${l.rmc}: pick undone`); await reload() } catch (e) { actions.say(e.message) } setBusy(null) }
@@ -190,11 +214,12 @@ function Needs({ jobs, byId, actions, reload }) {
   return (
     <>
       <div className="actions inv-bar">
+        <SearchBox q={q} setQ={setQ} placeholder="Search job #, client, watch, part #" />
         <label className="tog"><input type="checkbox" checked={onlyOrder} onChange={e => setOnlyOrder(e.target.checked)} /> Only jobs with parts to order</label>
         <span className="msg">Parts on open jobs against stock. Approved jobs take their stock automatically; what isn't there is short and must be ordered (it is handed to the job by itself when it arrives). Tick the box when a part is picked: the watchmaker sees ✓ Picked.</span>
       </div>
-      {!rows.length && <p className="msg">{onlyOrder ? 'Nothing to order for open jobs. ✓' : 'No parts on open jobs.'}</p>}
-      {rows.map(({ j, lines, reqs }) => (
+      {!rows.length && <p className="msg">{W.length ? 'Nothing matches the search.' : onlyOrder ? 'Nothing to order for open jobs. ✓' : 'No parts on open jobs.'}</p>}
+      <WmGroups items={rows} render={items => items.map(({ j, lines, reqs }) => (
         <section key={j.id} className="inv-job">
           <JobHead j={j} st={jobPartsState(j)} />
           <table className="imp"><tbody>
@@ -209,16 +234,20 @@ function Needs({ jobs, byId, actions, reload }) {
             ))}
           </tbody></table>
         </section>
-      ))}
+      ))} />
     </>
   )
 }
 
 function ToPick({ jobs, byId, actions, reload }) {
   const [busy, setBusy] = useState(null)
+  const [q, setQ] = useState('')
+  const W = words(q)
   if (!jobs) return <p className="msg">Loading jobs…</p>
   const week = Date.now() - 7 * 864e5
   const rows = jobs.flatMap(j => (j.job_parts || []).filter(l => l.state === 'active' && l.received_at && (!l.picked_at || new Date(l.picked_at) > week)).map(l => ({ j, l })))
+    .filter(({ j, l }) => !W.length || W.every(w => jobText(j).includes(w) || partText(l, byId).includes(w)))
+    .sort((a, b) => byIntake(a, b) || String(a.l.received_at).localeCompare(String(b.l.received_at)))
   const waiting = rows.filter(r => !r.l.picked_at), done = rows.filter(r => r.l.picked_at)
   const requested = jobs.flatMap(j => (j.job_part_requests || []).filter(r => r.state === 'open' && r.received_at).map(r => ({ j, r })))
   const tick = async (l, on) => {
@@ -243,12 +272,13 @@ function ToPick({ jobs, byId, actions, reload }) {
   return (
     <>
       <p className="msg">Stock that arrived (invoice or packing list) and was handed to a job automatically: the job with the matching MRWS # first, then the oldest. Tick when the part is picked and put with the watch; when nothing is left to pick or order, the job shows "Parts ready" and moves from Waiting for Parts to In Service.</p>
-      {waiting.length ? (
+      <div className="actions inv-bar"><SearchBox q={q} setQ={setQ} placeholder="Search job #, client, watch, part #" /></div>
+      {waiting.length ? <WmGroups items={waiting} render={items => (
         <div className="imp-wrap"><table className="imp picktable">
           <thead><tr><th>Picked</th><th>Job</th><th>Part #</th><th>Name</th><th className="r">Qty</th><th>Location</th><th>When</th><th>Job parts</th></tr></thead>
-          <tbody>{waiting.map(row)}</tbody>
+          <tbody>{items.map(row)}</tbody>
         </table></div>
-      ) : <p className="msg">Nothing waiting to be picked. ✓</p>}
+      )} /> : <p className="msg">{W.length ? 'Nothing matches the search.' : 'Nothing waiting to be picked. ✓'}</p>}
       {requested.length > 0 && (
         <div className="subpanel"><b>Requested parts received (not in the list before)</b>
           <ul className="msg">{requested.map(({ j, r }) => <li key={r.id}><b className="mono">{j.edge_no}</b> · {r.rmc} {r.name || ''} × {r.qty} · received {fmtTime(r.received_at)}: add it to the job (Parts → + Add → Search), then press Noted on the job.</li>)}</ul>
@@ -256,7 +286,7 @@ function ToPick({ jobs, byId, actions, reload }) {
       )}
       {done.length > 0 && (
         <details className="inv-done"><summary className="msg">Picked in the last 7 days ({done.length})</summary>
-          <table className="imp picktable"><tbody>{done.map(row)}</tbody></table>
+          <WmGroups items={done} render={items => <table className="imp picktable"><tbody>{items.map(row)}</tbody></table>} />
         </details>
       )}
     </>

@@ -674,3 +674,7 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .inv-report .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; background: var(--surface); }
 .inv-report .kpi span { color: var(--muted); font-size: 13px; }
 .inv-report .kpi b { font-size: 22px; font-variant-numeric: tabular-nums; }
+/* Inventory Job needs / To pick grouped by watchmaker (Richard, 2026-11-28) */
+.inv-search { width: min(360px, 100%); }
+.inv-wm { border: 1px solid var(--line); border-top: 4px solid var(--wm); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+.inv-wm > h3 { margin: 0 0 6px; color: var(--wm); font-size: 17px; display: flex; gap: 8px; align-items: baseline; }
