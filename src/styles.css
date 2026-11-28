@@ -609,3 +609,6 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .timing .gaprow td { height: 18px; border: 0 !important; background: transparent !important; padding: 0; }
 .timing .prrow td { border-top: 1px solid var(--line); }
 .timing .dailyrow td { border-top: 1px solid var(--line); }
+/* hr box (day 4) and s/d box the same width as the State / Difference boxes above (Richard, 2026-11-28) */
+.timing .prrow .unitbox, .timing .dailyrow .unitbox { width: 64px; box-sizing: border-box; padding-right: 6px; }
+.timing .prrow .unitbox input, .timing .dailyrow .unitbox input { width: 100%; min-width: 0; padding-left: 4px; padding-right: 2px; }

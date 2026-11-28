@@ -422,3 +422,4 @@ Cut-over: freeze counts in the artifact, re-export, import, switch. Keep the art
 | 2026-11-28 | Timing analysis (Richard): amplitude boxes only at Crown down (24 hr and 0 hr) and Dial up (0 hr); the others removed (`AMP24`, `AMP0`), also left blank on the printed sheet. |
 | 2026-11-28 | Timing analysis (Richard): Actual daily rate on one row like the paper form: date, time, "Actual daily rate: (average difference)" under Position, wide s/d box across State and Difference. |
 | 2026-11-28 | Timing analysis (Richard): Actual daily rate row = label + s/d box under Difference only (date and time boxes removed from it); day 4 Power Reserve stays below on its own. |
+| 2026-11-28 | Timing analysis (Richard): the hr box (day 4) lines up with the State boxes and the s/d box with the Difference boxes (same width). |
