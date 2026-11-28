@@ -10,7 +10,7 @@ export default function ModelsView({ models, parts, can, actions }) {
     [models]
   )
   const s = q.trim().toLowerCase()
-  const shown = list.filter(m => !s || String(m.ref).toLowerCase().includes(s) || String(m.name).toLowerCase().includes(s) || String(m.cal).toLowerCase().includes(s))
+  const shown = list.filter(m => !s || ('m' + String(m.ref).toLowerCase()).includes(s) || String(m.name).toLowerCase().includes(s) || String(m.cal).toLowerCase().includes(s))
 
   const add = async () => {
     const ref = nw.ref.trim().toUpperCase()
@@ -45,7 +45,7 @@ export default function ModelsView({ models, parts, can, actions }) {
           <tbody>
             {shown.map(m => (
               <tr key={m.id}>
-                <td className="mono b">{m.ref}</td>
+                <td className="mono b">M{String(m.ref).replace(/^M(?=\d)/i, '')}</td>
                 <td><Cell value={m.name} disabled={!can.models} placeholder="e.g. Submariner Date" onSave={v => save(m, { name: v })} label="Model name" /></td>
                 <td><Cell value={m.cal} disabled={!can.models} placeholder="e.g. 3135" onSave={v => save(m, { cal: v })} label="Calibre" width={110} /></td>
                 <td className="r"><button type="button" className="link" onClick={() => actions.showModel(m.id)}>{parts.filter(p => fitsModel(p, m)).length} parts</button></td>

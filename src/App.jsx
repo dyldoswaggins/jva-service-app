@@ -209,7 +209,7 @@ function Workshop({ session, openRole }) {
             <PartsView parts={list} allParts={parts} models={models} can={can} actions={actions} who={who}
               modelFilter={modelFilter} setModelFilter={setModelFilter} />
           )}
-          {view === 'Reorder' && <ReorderView parts={list} can={can} />}
+          {view === 'Reorder' && <ReorderView parts={list} can={can} actions={actions} userId={session.user.id} />}
           {view === 'History' && <HistoryView who={who} can={can} actions={actions} />}
           {view === 'Models' && <ModelsView models={models} parts={list} can={can} actions={actions} />}
           {view === 'Inbox' && can.edit && <InboxView allParts={parts} actions={actions} userId={session.user.id} />}
