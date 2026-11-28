@@ -116,7 +116,7 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
   return (
     <div className="panel">
       <div className="actions">
-        <h2 className="grow">Repair jobs</h2>
+        <h2 className="grow">Rolex Service Overview</h2>
         <input type="search" placeholder="Job #, serial (last 4), ref, Rolex #, MRWS #" value={q} onChange={e => setQ(e.target.value)} style={{ width: 300 }} aria-label="Find job" />
         {can.intake && <button type="button" className="btn solid" onClick={() => setMode({ view: 'intake' })}>Take in a watch</button>}
       </div>
