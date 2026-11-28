@@ -64,8 +64,9 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
   const vline = (x, y0, y1, color, t = 0.75) => page.drawRectangle({ x: x - t / 2, y: y1, width: t, height: y0 - y1, color })
   const need = h => { if (y - h < 40) newPage() }
 
-  const section = title => {
-    need(60); y -= 23.5
+  // keep: space the section needs below its heading, so a heading is never left alone at the foot of a page
+  const section = (title, keep = 60) => {
+    need(keep + 30); y -= 23.5
     spaced(title, L, y, 10.5, bold, GREEN, 0.55)
     hline(L, R, y - 6.5, GREEN)
     y -= 25
@@ -110,6 +111,7 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
       const h = 13.8 + (n - 1) * 13.5 + 6.5
       if (yy - h < 40) { newPage(); yy = y; if (repeatHead) head() }
       lines.forEach((ls, i) => ls.forEach((ln, k) => text(ln, cols[i].x + 6.3, yy - 13.8 - k * 13.5, { font: r.cells[i].font || reg, color: r.cells[i].color || INK })))
+      r.cells.forEach((c, i) => { if (c.box !== undefined) box((cols[i].x + (i + 1 < cols.length ? cols[i + 1].x : right)) / 2 - 4, yy - 13.8, c.box) })
       noteLines.forEach((ln, k) => text(ln, cols[noteCol].x + 6.3, yy - 13.8 - (lines[noteCol].length + k) * 13.5, { font: ital }))
       grid(yy, yy - h)
       yy -= h
@@ -177,35 +179,33 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
     }))
 
   // ---- Parts ----
-  const extra = (job.job_parts || []).filter(x => x.state === 'active' && x.kind !== 'ctr_kit')
-  const kit = (job.job_parts || []).filter(x => x.state === 'active' && x.kind === 'ctr_kit')
-  const partRows = extra.map((l, i) => ({ cells: [{ text: String(i + 1) }, { text: l.rmc }, { text: '' }, { text: String(l.qty) },
-    { text: [partNames.get(l.part_id), l.reason, l.short_qty ? `${l.short_qty} short` : null].filter(Boolean).join(' · ') }, { text: '' }], mrws: !!l.short_qty }))
-  if (kit.length) partRows.push({ cells: [{ text: String(partRows.length + 1) }, { text: `CTR kit (${kit.length} parts)` }, { text: '' }, { text: String(kit.reduce((s, l) => s + l.qty, 0)) }, { text: 'Automatic' }, { text: '' }] })
+  // Every part on the job, one row each (Richard, 2026-11-28): the CTR kit lines first, then the parts the watchmaker added
+  const KINDS = { ctr_kit: 'CTR kit', in_ctr: 'In CTR', upgrade: 'Upgrade', billable: 'Billable' }
+  const all = (job.job_parts || []).filter(x => x.state === 'active').sort((p, q) => (p.kind === 'ctr_kit' ? 0 : 1) - (q.kind === 'ctr_kit' ? 0 : 1))
+  const partRows = all.map((l, i) => ({ cells: [{ text: String(i + 1) }, { text: l.rmc }, { text: '' }, { text: String(l.qty) },
+    { text: [partNames.get(l.part_id), KINDS[l.kind], l.kind === 'billable' ? [l.component, l.condition_term, l.required === 'optional' ? 'Optional' : 'Required'].filter(Boolean).join(' ') : null, l.reason, l.short_qty ? `${l.short_qty} short` : null].filter(Boolean).join(' · ') },
+    { text: '', box: false }] }))
   section('Parts'); y += 11.3
   const pcols = [{ x: 33.7, label: '#' }, { x: 72.7, label: 'Rolex #' }, { x: 207.7, label: 'JVA #' }, { x: 290.2, label: 'Qty' }, { x: 357.7, label: 'Remarks' }, { x: 484.5, label: 'MRWS' }]
-  const partsTop = y
   y = table(pcols, 578.2, partRows.length ? partRows : [{ cells: pcols.map(() => ({ text: '' })) }])
-  // MRWS tick boxes (special order through MRWS when short), centred as on the sample
-  if (partRows.length) { let yy = partsTop - 20.3; for (const r of partRows) { if (r.cells[1].text.startsWith('CTR kit')) break; box(527, yy - 13.8, r.mrws); yy -= 20.3 } }
 
   // ---- Service checklist (service advisor) ----
   const docs = new Set((job.job_docs || []).map(d => d.kind))
   const lastTiming = (job.timing || []).slice(-1)[0]
-  section('Service checklist (service advisor)'); y += 1
+  section('Service checklist (service advisor)', 8 * 15.2 + 10); y += 1
   const leftC = [['Receipt', true], ['Legal Notices', true, 1], ['Immediate proceed', job.service_type !== 'Engraving'], ['Rolex Vintage Analysis Fee', Number(job.vintage_fee) > 0],
     ['Estimate', docs.has('estimate')], ['Legal Notices', docs.has('estimate'), 1], ['Estimate signed (accepted / not)', !!job.estimate_decision], ['Estimate digital copy', docs.has('estimate')]]
   const rightC = [['Confirmation', docs.has('confirmation')], ['Legal Notices', docs.has('confirmation'), 1], ['Confirmation digital copy', docs.has('confirmation')], ['Invoice', docs.has('invoice')],
     ['Invoice digital copy', docs.has('invoice')], ['Timing analysis', lastTiming?.result === 'pass'], ['Chronoscope service analysis', false], ['Complete paperwork digital copy', true]]
   need(leftC.length * 15.2 + 10)
   for (let i = 0; i < leftC.length; i++) {
-    ;[[leftC[i], 34], [rightC[i], 313]].forEach(([it, x]) => { const dx = it[2] ? 21 : 0; box(x + dx, y, it[1]); text(it[0], x + dx + 11, y) })
+    ;[[leftC[i], 34], [rightC[i], 313]].forEach(([it, x]) => { const dx = it[2] ? 21 : 0; box(x + dx, y, false); text(it[0], x + dx + 11, y) }) // every box empty: ticked by hand (Richard, 2026-11-28)
     y -= 15.2
   }
   y += 15.2 - 6
 
   // ---- After service (page 3 on the sample) ----
-  newPage(); y = 747 + 23.5
+  if (y < 260) { newPage(); y = 747 + 23.5 } // own page only when the checklist page is full
   section('After service')
   fields([
     // Filled in after the repair, as on the sample (blank when the assessment is sent)
