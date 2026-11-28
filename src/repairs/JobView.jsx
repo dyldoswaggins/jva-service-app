@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../data.js'
-import { CONDITIONS, ROLEX_DIRECT, finishBlockers, jobStage, benchPrompts, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine } from '../rules.js'
+import { CONDITIONS, ROLEX_DIRECT, finishBlockers, jobStage, benchPrompts, isProvisional, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine } from '../rules.js'
 import JobParts from './JobParts.jsx'
 import JobServiceInfo from './JobServiceInfo.jsx'
 import JobDocuments from './JobDocuments.jsx'
@@ -320,7 +320,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         {top}
         {tab === 'intake' && <>
           <SavSheet key={job.id} job={job} allParts={allParts} userId={userId} who={who} actions={actions} onChange={async () => { await load(); onListChange?.() }} statusSelect={statusSelect} onDeleted={onBack} ticks={ticks} setTicks={setTicks}
-            afterWatch={<>{prompts}{validation}</>} />
+            afterWatch={<>{prompts}{isProvisional(job) && validation}</>} />
           <h3 className="sav-band">Workshop and records</h3>
           {documents('client', true)}
           {overview}
