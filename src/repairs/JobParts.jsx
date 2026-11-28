@@ -136,7 +136,8 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
   const lineState = l => !taken ? <span className="msg">comes off when estimate leaves</span>
     : l.short_qty ? <b className="tag warn">{l.short_qty} short · order</b>
       // Received on a delivery and handed to this job (migration 048): gold ✓ Received, then ✓ Picked once the Service Manager ticks it
-      : l.received_at ? <span className="gold-ok">✓ Received{l.picked_at ? ' · ✓ Picked' : ' · to pick'}</span>
+      : l.picked_at ? <span className="gold-ok">✓ Picked{l.received_at ? ' (received)' : ''}</span>
+      : l.received_at ? <span className="gold-ok">✓ Received · to pick</span>
         : <span className="msg">✓ taken</span>
   const alwaysOrder = taken ? kitLines.filter(l => kit.find(k => k.part_id === l.part_id)?.status === 'always_order') : []
 

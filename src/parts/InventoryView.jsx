@@ -164,6 +164,7 @@ function JobHead({ j, st }) {
 
 function Needs({ jobs, byId, actions, reload }) {
   const [onlyOrder, setOnlyOrder] = useState(true)
+  const [busy, setBusy] = useState(null)
   if (!jobs) return <p className="msg">Loading jobs…</p>
   const open = jobs.filter(j => !FINISHED.includes(j.status))
   // Units still needed by jobs that haven't taken stock yet (estimate stage), per part — to see if stock covers them all
@@ -173,9 +174,9 @@ function Needs({ jobs, byId, actions, reload }) {
     const p = byId.get(l.part_id), stock = p?.qty || 0
     if (!j.stock_taken_at) { const d = demand.get(l.part_id) || 0; return d > stock ? { order: true, text: `${num(stock)} in stock for ${num(d)} needed on estimates · order ${num(d - stock)}` } : { text: `✓ in stock (${num(stock)})`, ok: true } }
     if (l.short_qty > 0) return { order: true, text: `${l.short_qty} short · order`, fill: stock > 0 }
-    if (l.received_at && !l.picked_at) return { text: `Received ${fmtTime(l.received_at)} · to pick`, pick: true }
-    if (l.picked_at) return { text: '✓ Picked', ok: true }
-    return { text: '✓ Taken from stock', ok: true }
+    if (l.picked_at) return { text: `✓ Picked${l.received_at ? ' (received)' : ''}`, ok: true, can: true }
+    if (l.received_at) return { text: `Received ${fmtTime(l.received_at)} · to pick`, pick: true, can: true }
+    return { text: '✓ Taken from stock · to pick', ok: true, can: true }
   }
   const rows = open.map(j => {
     const lines = (j.job_parts || []).filter(l => l.state === 'active').map(l => ({ l, i: lineInfo(j, l) }))
@@ -183,12 +184,14 @@ function Needs({ jobs, byId, actions, reload }) {
     return { j, lines, reqs, needs: lines.some(x => x.i.order) || reqs.length > 0 }
   }).filter(r => r.lines.length || r.reqs.length).filter(r => !onlyOrder || r.needs)
   const reorder = async (p, on) => { try { await api.requestReorder(p.id, on); actions.say(on ? `${p.rmc} added to the Reorder list` : `${p.rmc} off the Reorder list`); await actions.reload?.() } catch (e) { actions.say(e.message) } }
+  // Picked tick on every line whose stock is taken (Richard, 2026-11-28): shows as ✓ Picked on the watchmaker's Parts list
+  const tick = async (l, on) => { setBusy(l.id); try { const st = await api.pickJobPart(l.id, on); actions.say(on ? `${l.rmc} picked${st === 'In Service' ? ' · job In Service' : ''}` : `${l.rmc}: pick undone`); await reload() } catch (e) { actions.say(e.message) } setBusy(null) }
   const fill = async l => { try { const n = await api.fillShortLine(l.id); actions.say(n ? `${l.rmc}: ${n} taken from stock for the job · to pick` : `${l.rmc}: none in stock`); await reload(); await actions.reload?.() } catch (e) { actions.say(e.message) } }
   return (
     <>
       <div className="actions inv-bar">
         <label className="tog"><input type="checkbox" checked={onlyOrder} onChange={e => setOnlyOrder(e.target.checked)} /> Only jobs with parts to order</label>
-        <span className="msg">Parts on open jobs against stock. Approved jobs take their stock automatically; what isn't there is short and must be ordered. When it arrives it is handed to the job by itself (To pick).</span>
+        <span className="msg">Parts on open jobs against stock. Approved jobs take their stock automatically; what isn't there is short and must be ordered (it is handed to the job by itself when it arrives). Tick the box when a part is picked: the watchmaker sees ✓ Picked.</span>
       </div>
       {!rows.length && <p className="msg">{onlyOrder ? 'Nothing to order for open jobs. ✓' : 'No parts on open jobs.'}</p>}
       {rows.map(({ j, lines, reqs }) => (
@@ -196,13 +199,13 @@ function Needs({ jobs, byId, actions, reload }) {
           <JobHead j={j} st={jobPartsState(j)} />
           <table className="imp"><tbody>
             {lines.filter(x => !onlyOrder || x.i.order).map(({ l, i }) => { const p = byId.get(l.part_id); return (
-              <tr key={l.id}><td className="mono b">{l.rmc}</td><td className="d" title={p?.name}>{p?.name}</td><td className="r">{l.qty}</td>
+              <tr key={l.id}><td>{i.can ? <label className="picktick"><input type="checkbox" checked={!!l.picked_at} disabled={busy === l.id} onChange={e => tick(l, e.target.checked)} aria-label={`Picked ${l.rmc}`} /></label> : null}</td><td className="mono b">{l.rmc}</td><td className="d" title={p?.name}>{p?.name}</td><td className="r">{l.qty}</td>
                 <td>{i.ok ? <span className="gold-ok">{i.text}</span> : <b className={i.order ? 'tag warn' : 'tag'}>{i.text}</b>}</td>
                 <td className="r">{i.fill && <button type="button" className="btn" onClick={() => fill(l)}>Take from stock</button>}
                   {i.order && p && (p.reorder_req ? <button type="button" className="btn" onClick={() => reorder(p, false)}>✓ On Reorder list</button> : <button type="button" className="btn solid" onClick={() => reorder(p, true)}>Add to Reorder</button>)}</td></tr>
             ) })}
             {reqs.map(r => (
-              <tr key={r.id}><td className="mono b">{r.rmc}</td><td className="d">{r.name || '—'}</td><td className="r">{r.qty}</td><td><b className="tag warn">Not in parts list · order (requested by {r.by_name || 'watchmaker'})</b></td><td /></tr>
+              <tr key={r.id}><td /><td className="mono b">{r.rmc}</td><td className="d">{r.name || '—'}</td><td className="r">{r.qty}</td><td><b className="tag warn">Not in parts list · order (requested by {r.by_name || 'watchmaker'})</b></td><td /></tr>
             ))}
           </tbody></table>
         </section>
