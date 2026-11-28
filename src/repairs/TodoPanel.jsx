@@ -1,4 +1,4 @@
-import { ROLEX_DIRECT, jobStage, finishBlockers, inStoreService, timingPassed, fmtDate, isProvisional, needsValidation, openPrompts, watchLine } from '../rules.js'
+import { ROLEX_DIRECT, jobStage, finishBlockers, inStoreService, timingPassed, fmtDate, isProvisional, needsValidation, openPrompts, benchPrompts, watchLine } from '../rules.js'
 
 // Rolex / Workflow v2.1 targets: estimate within 24 h of intake, confirmation within 24 h of the signed estimate —
 // 3 days when it falls on a weekend (store closures / holidays: judge by eye).
@@ -25,8 +25,10 @@ export function todoBuckets(jobs, kindOf, can, now = new Date()) {
     // Chain of service (Richard, 2026-11-28): assign → watchmaker assesses → estimate → client → confirmation → repair → finish
     b.push({ key: 'assign', title: 'To assign', hint: 'New intakes: pick the watchmaker on the job (Watchmaker box)',
       rows: open.filter(j => jobStage(j).step === 'assign').map(j => { const l = left(dueFrom(j.intake_at), now); return { j, note: `taken in ${fmtDate(String(j.intake_at).slice(0, 10))} · estimate ${l.text}`, late: l.late } }) })
+    b.push({ key: 'wsr', title: 'WSR serial check', hint: 'Service Manager: check the serial on WSR before the estimate',
+      rows: open.filter(j => j.status === 'Estimate' && !ROLEX_DIRECT(j) && !j.wsr_checked_at).map(j => ({ j, note: `serial ${j.serial || 'not entered'}` })) })
     b.push({ key: 'assessing', title: 'With the watchmakers', hint: 'Assessment in progress; comes back to you when sent',
-      rows: open.filter(j => jobStage(j).step === 'assess').map(j => { const l = left(dueFrom(j.intake_at), now); const p = openPrompts(j); return { j, note: `${j.assigned_to}${p ? ` · ${p} to confirm` : ''} · estimate ${l.text}`, late: l.late } }) })
+      rows: open.filter(j => jobStage(j).step === 'assess').map(j => { const l = left(dueFrom(j.intake_at), now); const p = benchPrompts(j); return { j, note: `${j.assigned_to}${p ? ` · ${p} to confirm` : ''} · estimate ${l.text}`, late: l.late } }) })
     b.push({ key: 'validate', title: 'Watch validation', hint: 'Edge job #, WSC #, bracelet reference (not asked at the counter)',
       rows: open.filter(needsValidation).map(j => ({ j, note: [isProvisional(j) && 'Edge #', !j.rolex_service_no && 'WSC #', !j.bracelet_ref && 'bracelet ref'].filter(Boolean).join(', ') + ' needed' })) })
     b.push({ key: 'estimate', title: 'Estimates to prepare', hint: 'Assessment sent by the watchmaker · within 24 h of intake (3 days on weekends)',

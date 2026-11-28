@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { api } from '../data.js'
-import { finishBlockers, fmtTime, openPrompts } from '../rules.js'
+import { benchPrompts, finishBlockers, fmtTime } from '../rules.js'
 
 // Chain of service (Richard, 2026-11-28): the watchmaker hands the job back to the service manager twice.
 // 1. after the assessment ("Send to service manager": jobs.assessed_at), 2. after the repair ("Service done": completed_at + Done).
 export function SendAssessment({ job, userId, who, actions, onChange }) {
-  const pending = openPrompts(job)
+  const pending = benchPrompts(job) // the WSR check is the service manager's
   const work = (job.job_parts || []).filter(l => l.state === 'active' && l.kind !== 'ctr_kit').length + (job.extra_lines || []).length
   const run = async (fields, text, undo) => {
     try { await api.updateJob(job.id, fields); await onChange(); actions.say(text, undo && (async () => { await api.updateJob(job.id, undo); await onChange() })) } catch (e) { actions.say(e.message) }
@@ -20,7 +20,7 @@ export function SendAssessment({ job, userId, who, actions, onChange }) {
     <section className="panel handoff">
       <h3>Send to the service manager</h3>
       <ul className="checklist">
-        <li>{pending ? '•' : '✓'} WSR check, conditions and client requests answered{pending ? <b className="tag warn">{pending} left</b> : ''}</li>
+        <li>{pending ? '•' : '✓'} Intake conditions and client requests answered{pending ? <b className="tag warn">{pending} left</b> : ''}</li>
         <li>{work ? '✓' : '•'} Parts and work chosen <span className="msg">({work ? `${work} line${work === 1 ? '' : 's'} beyond the CTR kit` : 'none beyond the CTR kit; fine if nothing else is needed'})</span></li>
       </ul>
       <div className="actions">

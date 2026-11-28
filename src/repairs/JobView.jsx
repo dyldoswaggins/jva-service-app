@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../data.js'
-import { CONDITIONS, ROLEX_DIRECT, finishBlockers, jobStage, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine } from '../rules.js'
+import { CONDITIONS, ROLEX_DIRECT, finishBlockers, jobStage, benchPrompts, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine } from '../rules.js'
 import JobParts from './JobParts.jsx'
 import JobServiceInfo from './JobServiceInfo.jsx'
 import JobDocuments from './JobDocuments.jsx'
@@ -123,18 +123,23 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   const validation = can.edit && <JobValidation key={`${job.edge_no}|${job.rolex_service_no}|${job.bracelet_ref}`} job={job} actions={actions} onChange={load} />
   const serviceInfo = <JobServiceInfo job={job} can={can} userId={userId} actions={actions} onChange={load} />
 
-  // ---- prompts for the watchmaker ----
-  const prompts = pending > 0 && !direct && (
+  // ---- prompts (Richard, 2026-11-28): the WSR serial check is the Service Manager's; intake conditions and client requests are
+  // the watchmaker's (on their job page). The Service Manager sees only a summary line for those.
+  const mgr = can.edit, bp = benchPrompts(job), wsrDue = !job.wsr_checked_at
+  const prompts = !direct && (mgr ? (wsrDue || bp > 0) : bp > 0) && (
     <section className="panel prompts">
-      <h3>To confirm before the estimate ({pending})</h3>
+      <h3>{mgr ? (wsrDue ? 'WSR serial number check' : 'Before the estimate') : `To confirm before the estimate (${bp})`}</h3>
       {!canBench && <p className="msg">The watchmaker confirms these.</p>}
-      {!job.wsr_checked_at && (
+      {mgr && bp > 0 && <p className="msg">Watchmaker to confirm: <b>{bp}</b> intake condition{bp === 1 ? '' : 's'} / client request{bp === 1 ? '' : 's'}{job.assigned_to ? ` (${job.assigned_to})` : ' (assign a watchmaker)'}.</p>}
+      {mgr && !bp && <p className="msg">✓ Intake conditions and client requests answered by the watchmaker.</p>}
+      {!mgr && canBench && wsrDue && <p className="msg">WSR serial number check: done by the service manager.</p>}
+      {mgr && wsrDue && (
         <div className="prompt">
           <div className="grow"><b>WSR serial number check</b> <span className="msg">· Rolex: before any intervention or estimate (serial {job.serial || 'not entered'})</span></div>
           {canBench && <button type="button" className="btn solid" onClick={() => run(() => api.updateJob(id, { wsr_checked_at: now(), wsr_checked_by: userId }), 'WSR check recorded')}>✓ Checked on WSR</button>}
         </div>
       )}
-      {toConfirm.map(c => (
+      {!mgr && toConfirm.map(c => (
         <div key={c.id} className="prompt">
           <div className="grow"><span className="msg">Sales noted</span> <b>{c.component}: {c.term}</b>{c.note ? <span className="msg"> · {c.note}</span> : ''}</div>
           {canBench && (changing === c.id ? (
@@ -151,7 +156,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           ))}
         </div>
       ))}
-      {toReview.map(r => (
+      {!mgr && toReview.map(r => (
         <div key={r.id} className="prompt">
           <div className="grow"><span className="msg">Client asked</span> <b>{r.request}</b>{r.note ? <span className="msg"> · {r.note}</span> : ''}</div>
           {canBench && (declining === r.id ? (
@@ -226,11 +231,11 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     <JobAssessment job={job} allParts={allParts} can={can} actions={actions} onChange={load} />
   // ---- parts: CTR kit + added ----
   const parts = job.classification !== 'Vintage' && !direct && (
-    <JobParts job={job} allParts={allParts} models={models} can={can} userId={userId} actions={actions}
+    <JobParts job={job} allParts={allParts} models={models} can={mgr ? { ...can, bench: false } : can} userId={userId} actions={actions}
       onChange={async () => { await load(); await actions.reload() }} />
   )
   // ---- Rolex Timing Analysis (in-house services) ----
-  const timing = job.classification !== 'Vintage' && !direct && <JobTiming job={job} can={can} userId={userId} who={who} actions={actions} onChange={load} />
+  const timing = job.classification !== 'Vintage' && !direct && <JobTiming job={job} can={mgr ? { ...can, bench: false } : can} userId={userId} who={who} actions={actions} onChange={load} />
   // ---- client details, estimate, decision, confirmation, invoice (Admin); part = all | client | estimate | confirmation | invoice ----
   const documents = (part, stepsOnly = false) => can.edit && (
     <JobDocuments key={part} part={part} stepsOnly={stepsOnly} job={job} allParts={allParts} userId={userId} actions={actions}
@@ -342,12 +347,12 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     const finished = ['Done', 'Ready for pickup', 'Picked up'].includes(job.status)
     const steps = [
       ['overview', 'Overview', false],
-      ...(!direct ? [['assess', 'Assess', !!job.assessed_at || (pending === 0 && job.status !== 'Estimate')]] : []),
+      ...(!direct ? [['assess', 'Assess', !!job.assessed_at || (bp === 0 && job.status !== 'Estimate')]] : []),
       ...(inHouse ? [['parts', 'Parts', !!job.stock_taken_at], ['timing', 'Timing & QC', finishBlockers(job).length === 0 && !!job.qc_at]] : []),
       ...(job.status !== 'Estimate' ? [['finish', 'Finish', !!job.completed_at || finished]] : []),
       ['records', 'Records', false],
     ]
-    const at = direct ? 'overview' : job.status === 'Estimate' ? (inHouse && pending === 0 ? 'parts' : 'assess') : finished || job.completed_at ? 'finish'
+    const at = direct ? 'overview' : job.status === 'Estimate' ? (inHouse && bp === 0 ? 'parts' : 'assess') : finished || job.completed_at ? 'finish'
       : inHouse ? (!job.stock_taken_at ? 'parts' : finishBlockers(job).length || !job.qc_at ? 'timing' : 'finish') : 'finish'
     const step = steps.some(s => s[0] === tab) ? tab : at
     const idx = steps.findIndex(s => s[0] === step)
@@ -365,7 +370,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           <label className="wm-status">Status {statusSelect}</label>
         </div>
         <p className="msg wm-sub"><WmTag name={job.assigned_to} names={wmNames} /> {[job.service_type, job.classification].filter(Boolean).join(' · ')} · serial {job.serial || '—'} · taken in {fmtDate(String(job.intake_at).slice(0, 10))}
-          {pending > 0 && !direct ? <> · <b className="tag warn">{pending} to confirm</b></> : ''}</p>
+          {bp > 0 && !direct ? <> · <b className="tag warn">{bp} to confirm</b></> : ''}</p>
         <div className={'stageline wm-stagebar' + (stage.who === 'watchmaker' ? ' mine' : '')}><span className="grow"><span className="msg">Now:</span> <b>{stage.label}</b></span>{nextBtn}</div>
         <div className="wm-steps" role="tablist">
           {steps.map(([k, label, done], i) => (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../data.js'
-import { fmtDate, jobStage, maskSerial, openPrompts } from '../rules.js'
+import { benchPrompts, fmtDate, jobStage, maskSerial, openPrompts } from '../rules.js'
 import IntakeView from './IntakeView.jsx'
 import JobView from './JobView.jsx'
 import TodoPanel from './TodoPanel.jsx'
@@ -76,7 +76,7 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
             </select>
             <ul className="sav-jobs">
               {!jobs ? <li className="msg">Loading…</li> : shown.length ? shown.map(j => {
-                const n = openPrompts(j)
+                const n = benchPrompts(j)
                 const client = one(j.job_clients)?.name
                 const model = [j.watch_ref && `M${String(j.watch_ref).replace(/^M/i, '')}`, j.watch_name].filter(Boolean).join(' ')
                 return (

@@ -109,6 +109,11 @@ export const conditionText = list => {
 }
 // Prompts the watchmaker must answer before the estimate goes out
 // (+1 until the WSR serial number check is done — Rolex: before any intervention / the estimate)
+// The watchmaker's prompts only: intake conditions to confirm + client requests to answer (Richard, 2026-11-28).
+// The WSR serial check is the Service Manager's; openPrompts() adds it and still gates leaving Estimate.
+export const benchPrompts = job =>
+  (job.job_conditions || []).filter(c => c.state === 'to_confirm').length +
+  (job.job_requests || []).filter(r => r.state === 'to_review').length
 export const openPrompts = job =>
   (job.job_conditions || []).filter(c => c.state === 'to_confirm').length +
   (job.job_requests || []).filter(r => r.state === 'to_review').length +

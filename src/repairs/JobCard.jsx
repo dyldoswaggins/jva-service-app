@@ -1,10 +1,10 @@
-import { fmtDate, maskSerial, openPrompts, watchLine } from '../rules.js'
+import { benchPrompts, fmtDate, maskSerial, watchLine } from '../rules.js'
 
 // One job as a compact card for the watchmaker screens (Richard, 2026-11-28):
 // job # · client name, then the watch, then service and the one thing that matters now (right).
 // right: optional { text, warn } shown on the right of the last line (e.g. "due in 5 h", "Timing analysis").
 export default function JobCard({ j, onOpen, right, time }) {
-  const n = openPrompts(j)
+  const n = benchPrompts(j)
   return (
     <button type="button" className="jcard" onClick={() => onOpen(j.id)}>
       <span className="jcard-top">
