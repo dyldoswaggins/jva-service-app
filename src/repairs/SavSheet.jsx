@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { api } from '../data.js'
-import { CONDITIONS, braceletLine, conditionText, dialLine, fmtTime, money, termsFor, watchLine } from '../rules.js'
+import { CONDITIONS, conditionText, money, termsFor } from '../rules.js'
 import { autoNotes, documentLines, sumLines } from '../docs/lines.js'
 import { CITIES, DELIVERY, DELIVERY_WEEKS, NOTES, PAYMENT_METHODS, PROVINCES, REQUESTS, ROLEX_DELIVERY, ROLEX_DUE, SERVICES } from '../savCatalog.js'
 import { WeeksField } from './WeeksBox.jsx'
 import { AssignSelect } from './Assign.jsx'
+import WatchFields from './WatchFields.jsx'
 import { useWatchmakers } from '../watchmakers.js'
 
 const one = x => (Array.isArray(x) ? x[0] : x) || null
@@ -19,7 +20,7 @@ const tot = sub => ({ sub, gst: Math.round(sub * GST * 100) / 100, total: Math.r
 // Lines still come from the watchmaker's assessment and the parts; "+ Add service" adds lines from the SAV service list.
 // Delete hides the job (never erased, CLAUDE.md §4) after a warning; it can be restored.
 // ticks / setTicks: the Options' OK ticks, kept by the job page so they survive switching tabs until the decision is recorded
-export default function SavSheet({ job, allParts, userId, who, actions, onChange, statusSelect, onDeleted, ticks = {}, setTicks = () => {} }) {
+export default function SavSheet({ job, allParts, userId, who, actions, onChange, statusSelect, onDeleted, ticks = {}, setTicks = () => {}, afterWatch = null }) {
   const wmNames = useWatchmakers()
   const client0 = one(job.job_clients)
   const [msg, setMsg] = useState('')
@@ -205,39 +206,9 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
         <datalist id="dl-city">{CITIES.map(v => <option key={v} value={v} />)}</datalist>
       </section>
 
-      <section className="panel">
-        {/* One Watch section (Richard, 2026-11-28): the SAV watch fields and the former "More watch details", each field once */}
-        <h3>Watch</h3>
-        <div className="grid">
-          <label>Model number{J('watch_ref', { className: 'mono', placeholder: '116333' })}</label>
-          <label>Model name{J('watch_name', { placeholder: 'Datejust II' })}</label>
-          <label>Serial #{J('serial', { className: 'mono' })}</label>
-          <label>Calibre{J('calibre', { className: 'mono', placeholder: '3235' })}</label>
-          <label>Era / CTR{sel(job.classification, ['Modern', 'Classic', 'Vintage'], v => saveJob('classification', v))}</label>
-          <label>Movement #{J('movement_no', { className: 'mono' })}</label>
-          <label>Movement serial{J('movement_serial', { className: 'mono' })}</label>
-          <label>Accessories received{J('accessories', { placeholder: 'Box, papers, extra links, strap' })}</label>
-          <label>Dial description{J('dial', { placeholder: 'Black, index' })}</label>
-          <label>Dial ref #{J('dial_ref', { className: 'mono', placeholder: '13/116338-15' })}</label>
-          <label>Dial serial #{J('dial_serial', { className: 'mono' })}</label>
-          <span />
-          <label>Bracelet description{J('bracelet', { placeholder: 'Oyster, Oystersteel' })}</label>
-          <label>Bracelet reference{J('bracelet_ref', { className: 'mono', placeholder: '20-72213-21' })}</label>
-          <label>Bracelet links{J('bracelet_links', { placeholder: '6H: 7, 12H: 11' })}</label>
-          <label>Clasp / bracelet code{J('clasp_code', { className: 'mono' })}</label>
-          <label>WSC #{J('rolex_service_no', { className: 'mono' })}</label>
-          <label>MRWS #{J('mrws_ref', { className: 'mono' })}</label>
-          <label>Rolex service # (Toronto){J('rolex_service_ref', { className: 'mono' })}</label>
-        </div>
-        <div className="watchdesc">
-          <div><span>Watch</span>{watchLine(job) || '—'}</div>
-          <div><span>Serial #</span>{job.serial || '—'}</div>
-          <div><span>Bracelet</span>{braceletLine(job) || '—'}</div>
-          <div><span>Dial</span>{dialLine(job) || '—'}</div>
-        </div>
-        <p className="msg">Service: {job.service_type} · taken in {fmtTime(job.intake_at)}{job.intake_staff_name ? ` by ${job.intake_staff_name}` : ''}
-          {job.wsr_checked_at ? ` · WSR checked ${fmtTime(job.wsr_checked_at)}` : ' · WSR not checked yet'}</p>
-      </section>
+      <WatchFields job={job} save={saveJob} />
+      {/* WSR serial check and Watch validation right under Watch (Richard, 2026-11-28) */}
+      {afterWatch}
 
       <section className="panel">
         <h3>Customer requests</h3>

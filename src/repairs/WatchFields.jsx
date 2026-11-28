@@ -1,0 +1,45 @@
+import { braceletLine, dialLine, fmtTime, watchLine } from '../rules.js'
+
+// One Watch section (Richard, 2026-11-28), the same on the Service Manager's job sheet (SAV Intake tab) and at the top of the
+// watchmaker's Overview step. Both save to the same job record, so a change on one shows on the other (live updates).
+// save(field, value): saves one field when the box is left; disabled: read only.
+const FIELDS = [
+  ['watch_ref', 'Model number', { mono: true, ph: '116333' }], ['watch_name', 'Model name', { ph: 'Datejust II' }], ['serial', 'Serial #', { mono: true }], ['calibre', 'Calibre', { mono: true, ph: '3235' }],
+  ['classification', 'Era / CTR', { select: ['Modern', 'Classic', 'Vintage'] }], ['movement_no', 'Movement #', { mono: true }], ['movement_serial', 'Movement serial', { mono: true }], ['accessories', 'Accessories received', { ph: 'Box, papers, extra links, strap' }],
+  ['dial', 'Dial description', { ph: 'Black, index' }], ['dial_ref', 'Dial ref #', { mono: true, ph: '13/116338-15' }], ['dial_serial', 'Dial serial #', { mono: true }], null,
+  ['bracelet', 'Bracelet description', { ph: 'Oyster, Oystersteel' }], ['bracelet_ref', 'Bracelet reference', { mono: true, ph: '20-72213-21' }], ['bracelet_links', 'Bracelet links', { ph: '6H: 7, 12H: 11' }], ['clasp_code', 'Clasp / bracelet code', { mono: true }],
+  ['rolex_service_no', 'WSC #', { mono: true }], ['mrws_ref', 'MRWS #', { mono: true }], ['rolex_service_ref', 'Rolex service # (Toronto)', { mono: true }],
+]
+
+export default function WatchFields({ job, save, disabled = false, className = 'panel' }) {
+  const v = k => job[k] ?? ''
+  return (
+    <section className={`${className} watchfields`}>
+      <h3>Watch</h3>
+      <div className="grid">
+        {FIELDS.map((f, i) => {
+          if (!f) return <span key={i} />
+          const [k, label, o] = f
+          return (
+            <label key={k}>{label}
+              {o.select
+                ? <select value={v(k)} disabled={disabled} onChange={e => save(k, e.target.value)}>
+                  <option value="" />{v(k) && !o.select.includes(v(k)) && <option>{v(k)}</option>}{o.select.map(x => <option key={x}>{x}</option>)}
+                </select>
+                : <input key={`${k}:${v(k)}`} defaultValue={v(k)} className={o.mono ? 'mono' : undefined} placeholder={o.ph} disabled={disabled}
+                  onBlur={e => e.target.value.trim() !== String(v(k)) && save(k, e.target.value.trim())} />}
+            </label>
+          )
+        })}
+      </div>
+      <div className="watchdesc">
+        <div><span>Watch</span>{watchLine(job) || '—'}</div>
+        <div><span>Serial #</span>{job.serial || '—'}</div>
+        <div><span>Bracelet</span>{braceletLine(job) || '—'}</div>
+        <div><span>Dial</span>{dialLine(job) || '—'}</div>
+      </div>
+      <p className="msg">Service: {job.service_type} · taken in {fmtTime(job.intake_at)}{job.intake_staff_name ? ` by ${job.intake_staff_name}` : ''}
+        {job.wsr_checked_at ? ` · WSR checked ${fmtTime(job.wsr_checked_at)}` : ' · WSR not checked yet'}</p>
+    </section>
+  )
+}

@@ -17,6 +17,7 @@ import JobValidation from './JobValidation.jsx'
 import SavSheet from './SavSheet.jsx'
 import DocPreview from './DocPreview.jsx'
 import { WmTag } from './Assign.jsx'
+import WatchFields from './WatchFields.jsx'
 import { DeleteIntake, SendAssessment, ServiceDone } from './Handoff.jsx'
 import { useWatchmakers } from '../watchmakers.js'
 
@@ -318,10 +319,9 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         </div>
         {top}
         {tab === 'intake' && <>
-          <SavSheet key={job.id} job={job} allParts={allParts} userId={userId} who={who} actions={actions} onChange={async () => { await load(); onListChange?.() }} statusSelect={statusSelect} onDeleted={onBack} ticks={ticks} setTicks={setTicks} />
+          <SavSheet key={job.id} job={job} allParts={allParts} userId={userId} who={who} actions={actions} onChange={async () => { await load(); onListChange?.() }} statusSelect={statusSelect} onDeleted={onBack} ticks={ticks} setTicks={setTicks}
+            afterWatch={<>{prompts}{validation}</>} />
           <h3 className="sav-band">Workshop and records</h3>
-          {prompts}
-          {validation}
           {documents('client', true)}
           {overview}
           {serviceInfo}
@@ -384,7 +384,8 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           ))}
         </div>
         {top}
-        {step === 'overview' && <>{serviceInfo}{overview}</>}
+        {/* Watch section first, the same as the Service Manager's job sheet (Richard, 2026-11-28) */}
+        {step === 'overview' && <><WatchFields job={job} save={saveField} disabled={!can.status} />{serviceInfo}{overview}</>}
         {step === 'assess' && <>
           {prompts || <p className="flagline good">WSR check, intake conditions and client requests: all answered.</p>}
           {analysis}
@@ -394,7 +395,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         {step === 'parts' && <>{parts}{job.status === 'Estimate' && sendIt}</>}
         {step === 'timing' && timing}
         {step === 'finish' && <ServiceDone job={job} actions={actions} onChange={load} />}
-        {step === 'records' && <>{watchDetails}{filed}</>}
+        {step === 'records' && filed}
         {next && next[0] !== 'records' && (
           <div className="actions wm-next"><span className="grow" />
             {nextBtn}

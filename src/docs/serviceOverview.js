@@ -1,19 +1,23 @@
-// Rolex Service Overview (Richard, 2026-11-28): the watchmaker's assessment as one report for the service manager,
-// laid out like JVA's sample ("Rolex Service Overview — JVA #…"): Intake, Watch details, Service required, Watch analysis,
-// Parts, Service checklist (service advisor), After service. Made when the watchmaker taps "Send to service manager",
-// filed on the job's Documents (client data: Admin / Sales only) and emailed to the service manager (send-doc).
+// Rolex Service Overview (Richard, 2026-11-28): the watchmaker's assessment as one report for the service manager.
+// Copies JVA's sample "Rolex Service Overview — JVA #…" (Downloads/Rolex Service Overview.pdf), measured from that PDF:
+// margins 33.7 / 578.2, title 17.25 pt, green section headings (#0f5132) with a 0.75 pt green rule, field grid of 3 columns
+// (x 33.7 / 219.7 / 405.7, 172.5 wide) with dark letter-spaced labels and #e6e2da underlines, tables with #d9d5cc grid lines and
+// #f4f2ee header rows (grey #6b6f6c headings), Service required as two tables side by side, item names bold, notes italic.
+// Made when the watchmaker taps "Send to service manager", filed on the job's Documents and emailed to the service manager.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import { CONDITIONS, money, watchLine } from '../rules.js'
+import { CONDITIONS, money } from '../rules.js'
 
-const W = 612, H = 792, L = 34, R = 578
-const INK = rgb(0.08, 0.1, 0.12), MUTED = rgb(0.38, 0.42, 0.44), RULE = rgb(0.55, 0.6, 0.62), BAND = rgb(0.93, 0.94, 0.95), LINE = rgb(0.85, 0.87, 0.88)
+const W = 612, H = 792, L = 33.7, R = 578.2
+const hex = h => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
+const DIM = hex('#565656'), INK = hex('#1d1f1e'), LABEL = hex('#191a1a'), HEAD = hex('#6b6f6c'), GREEN = hex('#0f5132')
+const GRID = hex('#d9d5cc'), BAND = hex('#f4f2ee'), UNDER = hex('#e6e2da')
+const SZ = 9.37, LINE = 13.5
+const COLS3 = [33.7, 219.7, 405.7], CW3 = 172.5
 const ymd = d => (d ? String(d).slice(0, 10) : '')
-const one = x => (Array.isArray(x) ? x[0] : x) || null
 
-// Service required rows, left and right columns, as on the sample
+// Service required rows, as on the sample
 const LEFT = ['Crown & Tube', 'Crystal', 'Bezel', 'Barrel Bridge', 'Auto Upper Bridge', 'Winding Bridge', 'Train Wheel Bridge']
 const RIGHT = ['Oscillating Weight', 'Dial', 'Hands', 'Caseback', 'Bracelet', 'Clasp', 'Rate Adjustment']
-// Which row a part or service line belongs to (analysis component first, then words in its name)
 function rowFor(component, text) {
   const c = String(component || ''), t = String(text || '').toLowerCase()
   if (/crown/i.test(c) || /crown|tube/.test(t)) return 'Crown & Tube'
@@ -33,73 +37,99 @@ function rowFor(component, text) {
   return 'Other'
 }
 
-export async function makeServiceOverview({ job, clientName, submittedBy, partNames = new Map(), date = new Date() }) {
+export async function makeServiceOverview({ job, clientName, submittedBy, partNames = new Map() }) {
   const pdf = await PDFDocument.create()
   const reg = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold), ital = await pdf.embedFont(StandardFonts.HelveticaOblique)
   let page, y
-  const newPage = () => { page = pdf.addPage([W, H]); y = H - 40 }
-  const need = h => { if (y - h < 50) newPage() }
+  const newPage = () => { page = pdf.addPage([W, H]); y = 758.3 }
   const wrap = (text, font, size, width) => {
-    const out = []; let line = ''
-    for (const w of String(text ?? '').split(/\s+/).filter(Boolean)) {
-      const t = line ? line + ' ' + w : w
-      if (font.widthOfTextAtSize(t, size) > width && line) { out.push(line); line = w } else line = t
+    const out = []
+    for (const para of String(text ?? '').split('\n')) {
+      let line = ''
+      for (const w of para.split(/\s+/).filter(Boolean)) {
+        const t = line ? line + ' ' + w : w
+        if (font.widthOfTextAtSize(t, size) > width && line) { out.push(line); line = w } else line = t
+      }
+      if (line) out.push(line)
     }
-    if (line) out.push(line)
     return out
   }
-  const text = (s, x, yy, size = 9, font = reg, color = INK) => page.drawText(String(s ?? ''), { x, y: yy, size, font, color })
+  const text = (s, x, yy, { size = SZ, font = reg, color = INK } = {}) => page.drawText(String(s ?? ''), { x, y: yy, size, font, color })
+  // Letter-spaced uppercase (labels, headings), as the sample's CSS letter-spacing
+  const spaced = (s, x, yy, size, font, color, track) => {
+    let cx = x
+    for (const ch of String(s).toUpperCase()) { page.drawText(ch, { x: cx, y: yy, size, font, color }); cx += font.widthOfTextAtSize(ch, size) + track }
+  }
+  const hline = (x0, x1, yy, color, t = 0.75) => page.drawRectangle({ x: x0, y: yy - t, width: x1 - x0, height: t, color })
+  const vline = (x, y0, y1, color, t = 0.75) => page.drawRectangle({ x: x - t / 2, y: y1, width: t, height: y0 - y1, color })
+  const need = h => { if (y - h < 40) newPage() }
+
   const section = title => {
-    need(40); y -= 14
-    text(title.toUpperCase(), L, y, 9.5, bold); y -= 6
-    page.drawLine({ start: { x: L, y }, end: { x: R, y }, thickness: 0.8, color: RULE }); y -= 16
+    need(60); y -= 23.5
+    spaced(title, L, y, 10.5, bold, GREEN, 0.55)
+    hline(L, R, y - 6.5, GREEN)
+    y -= 25
   }
-  // Three label / value columns per row
-  const grid = rows => {
-    const cw = (R - L) / 3
+  // Rows of three labelled fields with underlines (label 9 pt, value 9.37 pt 13.5 below, underline 6 pt under the last line)
+  const fields = rows => {
     for (const row of rows) {
-      const cells = row.map(([label, value]) => ({ label, lines: wrap(value || '', reg, 9, cw - 12) }))
-      const h = 12 + Math.max(1, ...cells.map(c => c.lines.length)) * 12 + 8
-      need(h)
+      const cells = row.map(([label, value]) => ({ label, lines: wrap(value || '', reg, SZ, CW3 - 4) }))
+      const n = Math.max(1, ...cells.map(c => c.lines.length))
+      need(LINE + n * LINE + 20)
       cells.forEach((c, i) => {
-        const x = L + i * cw
-        text(c.label.toUpperCase(), x, y, 7, bold, MUTED)
-        c.lines.forEach((ln, k) => text(ln, x, y - 13 - k * 12, 9))
+        if (!c.label) return
+        const x = COLS3[i]
+        spaced(c.label, x, y, 9, bold, LABEL, 0.35)
+        c.lines.forEach((ln, k) => text(ln, x, y - LINE - k * 13))
+        hline(x, x + CW3, y - LINE - (n - 1) * 13 - 5.7, UNDER)
       })
-      y -= h
+      y -= LINE + (n - 1) * 13 + 5.7 + 17.3
     }
+    y += 17.3 // the next section adds its own space
   }
-  const table = (cols, rows, opts = {}) => {
+  // A table with a cream header row and a light grid (cols: [{ x, label }], last edge = right)
+  // rows: [{ cells: [{ text, font }], note }]; returns the bottom y
+  const table = (cols, right, rows, { top = y, repeatHead = true } = {}) => {
+    let yy = top
     const head = () => {
-      need(18 + 16)
-      page.drawRectangle({ x: L, y: y - 5, width: R - L, height: 16, color: BAND })
-      cols.forEach(c => text(c.label.toUpperCase(), c.x, y, 7, bold, MUTED)); y -= 18
+      page.drawRectangle({ x: cols[0].x, y: yy - 20.3, width: right - cols[0].x, height: 20.3, color: BAND })
+      cols.forEach(c => spaced(c.label, c.x + 6.3, yy - 13.3, 9, bold, HEAD, 0.3))
+      grid(yy, yy - 20.3)
+      yy -= 20.3
+    }
+    const grid = (t, b) => {
+      hline(cols[0].x, right, t + 0.375, GRID); hline(cols[0].x, right, b + 0.375, GRID)
+      ;[...cols.map(c => c.x), right].forEach(x => vline(x, t, b, GRID))
     }
     head()
     for (const r of rows) {
-      const cells = cols.map((c, i) => wrap(r[i] ?? '', i === 0 && opts.boldFirst ? bold : reg, 8.5, c.w - 6))
-      const notes = r.note ? wrap(r.note, ital, 8, R - (opts.noteX || L) - 6) : []
-      const h = Math.max(1, ...cells.map(c => c.length)) * 11 + notes.length * 10 + 8
-      if (y - h < 50) { newPage(); head() }
-      cols.forEach((c, i) => cells[i].forEach((ln, k) => text(ln, c.x, y - k * 11, 8.5, i === 0 && opts.boldFirst ? bold : reg)))
-      notes.forEach((ln, k) => text(ln, opts.noteX || L, y - Math.max(1, ...cells.map(c => c.length)) * 11 - k * 10 + 1, 8, ital, MUTED))
-      y -= h
-      page.drawLine({ start: { x: L, y: y + 4 }, end: { x: R, y: y + 4 }, thickness: 0.4, color: LINE })
+      const lines = r.cells.map((c, i) => wrap(c.text ?? '', c.font || reg, SZ, (i + 1 < cols.length ? cols[i + 1].x : right) - cols[i].x - 12))
+      const noteCol = r.noteCol ?? 1
+      const noteLines = r.note ? wrap(r.note, ital, SZ, (noteCol + 1 < cols.length ? cols[noteCol + 1].x : right) - cols[noteCol].x - 12) : []
+      const n = Math.max(1, ...lines.map((l, i) => l.length + (i === noteCol ? noteLines.length : 0)))
+      const h = 13.8 + (n - 1) * 13.5 + 6.5
+      if (yy - h < 40) { newPage(); yy = y; if (repeatHead) head() }
+      lines.forEach((ls, i) => ls.forEach((ln, k) => text(ln, cols[i].x + 6.3, yy - 13.8 - k * 13.5, { font: r.cells[i].font || reg, color: r.cells[i].color || INK })))
+      noteLines.forEach((ln, k) => text(ln, cols[noteCol].x + 6.3, yy - 13.8 - (lines[noteCol].length + k) * 13.5, { font: ital }))
+      grid(yy, yy - h)
+      yy -= h
     }
+    return yy
   }
   const box = (x, yy, on) => {
-    page.drawRectangle({ x, y: yy - 1, width: 7.5, height: 7.5, borderWidth: 0.7, borderColor: INK })
-    if (on) text('x', x + 1.6, yy, 7.5, bold)
+    page.drawRectangle({ x, y: yy - 1.2, width: 8, height: 8, borderWidth: 0.75, borderColor: INK })
+    if (on) { page.drawLine({ start: { x: x + 1.6, y: yy + 3 }, end: { x: x + 3.4, y: yy + 0.6 }, thickness: 1.1, color: INK }); page.drawLine({ start: { x: x + 3.4, y: yy + 0.6 }, end: { x: x + 6.6, y: yy + 5.6 }, thickness: 1.1, color: INK }) }
   }
 
-  newPage()
-  text(`Rolex Service Overview — JVA #${job.edge_no || ''}`, L, y, 16, bold); y -= 10
+  // ---- Title ----
+  newPage(); y = 739
+  text(`Rolex Service Overview — JVA #${job.edge_no || ''}`, L, y, { size: 17.25, font: bold })
 
   // ---- Intake ----
   const reqs = (job.job_requests || []).filter(r => r.state !== 'declined').map(r => r.request).filter(Boolean)
   const toronto = job.classification === 'Vintage' || job.service_type === 'Engraving' || job.status === 'Sent to Toronto'
-  section('Intake')
-  grid([
+  y -= 5.5; section('Intake')
+  fields([
     [['Client', clientName || ''], ['Date of intake', ymd(job.intake_at)], ['Submitted by', submittedBy || job.assigned_to || '']],
     [['JVA #', job.edge_no], ['WSC #', job.rolex_service_no], ['Service type', job.service_type]],
     [['Requests', reqs.join('; ')], ['Work location', toronto ? 'Rolex Toronto' : 'In house'], ['MRWS #', job.mrws_ref]],
@@ -107,104 +137,88 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
 
   // ---- Watch details ----
   section('Watch details')
-  const bracelet = [job.bracelet_ref, job.bracelet].filter(Boolean).join(' / ')
-  const braceletInfo = [job.bracelet_links && `Links: ${job.bracelet_links}`, job.clasp_code && `Clasp: ${job.clasp_code}`].filter(Boolean).join(', ')
-  grid([
-    [['Ref # / model / description', watchLine(job)], ['Serial #', job.serial], ['Calibre', job.calibre]],
+  const ref = String(job.watch_ref || '').toUpperCase()
+  const braceletInfo = [job.bracelet_links, job.clasp_code && `Clasp: ${job.clasp_code}`].filter(Boolean).join(', ')
+  fields([
+    [['Ref # / model / description', [ref && (ref.startsWith('M') ? ref : 'M' + ref), String(job.watch_name || '').replace(/^rolexs+/i, '')].filter(Boolean).join(' / ')], ['Serial #', job.serial], ['Calibre', job.calibre]],
     [['Movement #', job.movement_no || job.movement_serial], ['Dial ref # & description', [job.dial_ref, job.dial].filter(Boolean).join(' / ')], ['Dial serial #', job.dial_serial || 'N/A']],
-    [['Bracelet # & description', bracelet], ['Bracelet info', braceletInfo], ['', '']],
+    [['Bracelet # & description', [job.bracelet_ref, job.bracelet].filter(Boolean).join(' / ')], ['Bracelet info', braceletInfo], ['', '']],
   ])
 
-  // ---- Service required: billable / added parts and the work lines, by component ----
+  // ---- Service required: two tables side by side, as on the sample ----
   const items = []
   for (const l of (job.job_parts || []).filter(x => x.state === 'active' && x.kind !== 'ctr_kit')) {
     const name = partNames.get(l.part_id) || ''
     items.push({ row: rowFor(l.component, `${name} ${l.reason || ''}`), status: l.kind === 'billable' ? (l.required === 'optional' ? 'Optional' : 'Required') : 'In CTR',
-      detail: [l.rmc, name, l.retail != null ? money(l.retail * l.qty) : null, l.reason].filter(Boolean).join(' · ') })
+      detail: [l.rmc, l.retail != null ? money(l.retail * l.qty) : null, name].filter(Boolean).join(' · ') })
   }
   for (const x of job.extra_lines || []) {
     if (/overhaul/i.test(x.label || '')) continue
     items.push({ row: rowFor(x.component, `${x.label || ''} ${x.details || ''}`), status: x.kind === 'optional' ? 'Optional' : 'Required',
-      detail: [x.label, x.details, Number(x.price) ? money(x.price) : null].filter(Boolean).join(' · ') })
+      detail: [x.details || x.label, Number(x.price) ? money(x.price) : null].filter(Boolean).join(' · ') })
   }
-  section('Service required')
-  const byRow = r => items.filter(i => i.row === r)
-  const others = byRow('Other')
-  const half = (R - L) / 2
-  const colsSR = [{ x: L + 6, label: 'Component' }, { x: L + 100, label: 'Status' }, { x: L + 150, label: 'Part # & retail cost' }]
-  need(18); page.drawRectangle({ x: L, y: y - 5, width: R - L, height: 16, color: BAND })
-  ;[0, half].forEach(dx => colsSR.forEach(c => text(c.label.toUpperCase(), c.x + dx, y, 7, bold, MUTED))); y -= 18
-  const leftRows = [...LEFT, ...others.slice(0, Math.ceil(others.length / 2)).map(() => 'Other'), 'Other']
-  const rightRows = [...RIGHT, ...others.slice(Math.ceil(others.length / 2)).map(() => 'Other'), 'Other']
-  let oi = 0
-  const cellFor = r => (r === 'Other' ? (others[oi] ? [others[oi++]] : []) : byRow(r))
-  const n = Math.max(leftRows.length, rightRows.length)
-  for (let i = 0; i < n; i++) {
-    const sides = [leftRows[i], rightRows[i]].map(r => (r ? { r, its: cellFor(r) } : null))
-    const blocks = sides.map(sd => sd ? { name: wrap(sd.r, reg, 8.5, 88), st: sd.its.map(x => x.status).join(', '), det: wrap(sd.its.map(x => x.detail).join('; '), reg, 8, half - 160) } : null)
-    const h = Math.max(1, ...blocks.filter(Boolean).flatMap(b => [b.name.length, b.det.length])) * 11 + 8
-    if (y - h < 50) newPage()
-    blocks.forEach((b, k) => {
-      if (!b) return
-      const dx = k * half
-      b.name.forEach((ln, j) => text(ln, colsSR[0].x + dx, y - j * 11, 8.5))
-      if (b.st) text(b.st, colsSR[1].x + dx, y, 8.5, bold)
-      b.det.forEach((ln, j) => text(ln, colsSR[2].x + dx, y - j * 11, 8))
-    })
-    y -= h
-    page.drawLine({ start: { x: L, y: y + 4 }, end: { x: R, y: y + 4 }, thickness: 0.4, color: LINE })
-  }
+  const others = items.filter(i => i.row === 'Other'), half = Math.ceil(others.length / 2)
+  const srRows = (names, extra) => [...names.map(n => ({ n, its: items.filter(i => i.row === n) })), ...(extra.length ? extra.map(o => ({ n: 'Other', its: [o] })) : [{ n: 'Other', its: [] }]), { n: 'Other', its: [] }]
+    .map(({ n, its }) => ({ cells: [{ text: n }, { text: its.map(i => i.status).join(', ') }, { text: its.map(i => i.detail).join('; ') }] }))
+  section('Service required'); y += 11.3 // tables start 12.7 under the heading
+  need(200)
+  const srTop = y
+  const b1 = table([{ x: 33.7, label: 'Component' }, { x: 129.7, label: 'Status' }, { x: 177.7, label: 'Part # & retail cost' }], 300.7, srRows(LEFT, others.slice(0, half)), { top: srTop, repeatHead: false })
+  const b2 = table([{ x: 311.2, label: 'Component' }, { x: 390, label: 'Status' }, { x: 438.7, label: 'Part # & retail cost' }], 578.2, srRows(RIGHT, others.slice(half)), { top: srTop, repeatHead: false })
+  y = Math.min(b1, b2)
 
-  // ---- Watch analysis: every analysis item, confirmed conditions + notes ----
+  // ---- Watch analysis: every item, condition terms, notes in italics ----
   const confirmed = (job.job_conditions || []).filter(c => c.state === 'confirmed')
-  section('Watch analysis')
-  table([{ x: L + 6, w: 150, label: 'Item' }, { x: L + 158, w: R - L - 160, label: 'Condition' }],
+  section('Watch analysis'); y += 11.3
+  y = table([{ x: 33.7, label: 'Item' }, { x: 186.7, label: 'Condition' }], 578.2,
     CONDITIONS.map(({ c }) => {
       const mine = confirmed.filter(x => x.component === c)
-      const row = [c, mine.map(x => x.term).join(', ')]
-      const notes = mine.map(x => x.note).filter(Boolean).join(' ')
-      if (notes) row.note = notes
-      return row
-    }), { boldFirst: true, noteX: L + 158 })
+      return { cells: [{ text: c, font: bold, color: mine.length ? INK : DIM }, { text: mine.map(x => x.term).join(', ') }], note: mine.map(x => x.note).filter(Boolean).join(' ') }
+    }))
 
-  // ---- Parts: everything beyond the CTR kit, then the kit in one line ----
+  // ---- Parts ----
   const extra = (job.job_parts || []).filter(x => x.state === 'active' && x.kind !== 'ctr_kit')
   const kit = (job.job_parts || []).filter(x => x.state === 'active' && x.kind === 'ctr_kit')
-  section('Parts')
-  const partRows = extra.map((l, i) => [String(i + 1), l.rmc, '', String(l.qty), [partNames.get(l.part_id), l.reason, l.short_qty ? `${l.short_qty} short · order` : null].filter(Boolean).join(' · '), l.short_qty ? '[x]' : '[ ]'])
-  if (kit.length) partRows.push([String(partRows.length + 1), `CTR kit (${kit.length} parts)`, '', String(kit.reduce((s, l) => s + l.qty, 0)), 'Automatic, not printed on client documents', ''])
-  if (!partRows.length) partRows.push(['', 'No parts', '', '', '', ''])
-  table([{ x: L + 6, w: 30, label: '#' }, { x: L + 44, w: 130, label: 'Rolex #' }, { x: L + 179, w: 80, label: 'JVA #' }, { x: L + 262, w: 60, label: 'Qty' },
-    { x: L + 329, w: 180, label: 'Remarks' }, { x: L + 520, w: 30, label: 'MRWS' }], partRows)
+  const partRows = extra.map((l, i) => ({ cells: [{ text: String(i + 1) }, { text: l.rmc }, { text: '' }, { text: String(l.qty) },
+    { text: [partNames.get(l.part_id), l.reason, l.short_qty ? `${l.short_qty} short` : null].filter(Boolean).join(' · ') }, { text: '' }], mrws: !!l.short_qty }))
+  if (kit.length) partRows.push({ cells: [{ text: String(partRows.length + 1) }, { text: `CTR kit (${kit.length} parts)` }, { text: '' }, { text: String(kit.reduce((s, l) => s + l.qty, 0)) }, { text: 'Automatic' }, { text: '' }] })
+  section('Parts'); y += 11.3
+  const pcols = [{ x: 33.7, label: '#' }, { x: 72.7, label: 'Rolex #' }, { x: 207.7, label: 'JVA #' }, { x: 290.2, label: 'Qty' }, { x: 357.7, label: 'Remarks' }, { x: 484.5, label: 'MRWS' }]
+  const partsTop = y
+  y = table(pcols, 578.2, partRows.length ? partRows : [{ cells: pcols.map(() => ({ text: '' })) }])
+  // MRWS tick boxes (special order through MRWS when short), centred as on the sample
+  if (partRows.length) { let yy = partsTop - 20.3; for (const r of partRows) { if (r.cells[1].text.startsWith('CTR kit')) break; box(527, yy - 13.8, r.mrws); yy -= 20.3 } }
 
   // ---- Service checklist (service advisor) ----
   const docs = new Set((job.job_docs || []).map(d => d.kind))
-  const vintageFee = Number(job.vintage_fee) > 0
-  section('Service checklist (service advisor)')
-  const leftC = [['Receipt', true], ['Legal Notices', true, 1], ['Immediate proceed', job.service_type !== 'Engraving'], ['Rolex Vintage Analysis Fee', vintageFee],
-    ['Estimate', docs.has('estimate')], ['Legal Notices', docs.has('estimate'), 1], ['Estimate signed (accepted / not)', !!job.estimate_decision], ['Estimate digital copy', docs.has('estimate')]]
   const lastTiming = (job.timing || []).slice(-1)[0]
+  section('Service checklist (service advisor)'); y += 1
+  const leftC = [['Receipt', true], ['Legal Notices', true, 1], ['Immediate proceed', job.service_type !== 'Engraving'], ['Rolex Vintage Analysis Fee', Number(job.vintage_fee) > 0],
+    ['Estimate', docs.has('estimate')], ['Legal Notices', docs.has('estimate'), 1], ['Estimate signed (accepted / not)', !!job.estimate_decision], ['Estimate digital copy', docs.has('estimate')]]
   const rightC = [['Confirmation', docs.has('confirmation')], ['Legal Notices', docs.has('confirmation'), 1], ['Confirmation digital copy', docs.has('confirmation')], ['Invoice', docs.has('invoice')],
     ['Invoice digital copy', docs.has('invoice')], ['Timing analysis', lastTiming?.result === 'pass'], ['Chronoscope service analysis', false], ['Complete paperwork digital copy', true]]
-  need(leftC.length * 15 + 6)
+  need(leftC.length * 15.2 + 10)
   for (let i = 0; i < leftC.length; i++) {
-    ;[[leftC[i], L], [rightC[i], L + 280]].forEach(([it, x]) => { if (!it) return; const dx = it[2] ? 12 : 0; box(x + dx, y, it[1]); text(it[0], x + dx + 13, y, 8.5) })
-    y -= 15
+    ;[[leftC[i], 34], [rightC[i], 313]].forEach(([it, x]) => { const dx = it[2] ? 21 : 0; box(x + dx, y, it[1]); text(it[0], x + dx + 11, y) })
+    y -= 15.2
   }
+  y += 15.2 - 6
 
-  // ---- After service ----
+  // ---- After service (page 3 on the sample) ----
+  newPage(); y = 747 + 23.5
   section('After service')
-  grid([
-    [['Bracelet MFG code out', ''], ['Case serial number', job.serial], ['Dial serial number', job.dial_serial || '']],
-    [['Movement serial number', job.movement_serial || job.movement_no || ''], ['Service end date / completion', ymd(job.completed_at)], ['', '']],
+  fields([
+    // Filled in after the repair, as on the sample (blank when the assessment is sent)
+    [['Bracelet MFG code out', ''], ['Case serial number', ''], ['Dial serial number', '']],
+    [['Movement serial number', ''], ['Service end date / completion', ymd(job.completed_at)], ['', '']],
   ])
-  y -= 4
-  text('REMARKS & OBSERVATIONS', L, y, 7, bold, MUTED); y -= 14
-  for (const ln of wrap(job.remarks || '—', reg, 9, R - L - 10)) { need(14); text(ln, L + 6, y, 9); y -= 12 }
+  section('Remarks & observations')
+  const rl = wrap(job.remarks || '', reg, SZ, R - L - 18)
+  const bh = Math.max(43, Math.max(1, rl.length) * 13.5 + 18), bw = R - L, r = 3, bx = L, by = y + 12 - bh
+  // rounded box, as on the sample (SVG path: y grows downward from the given origin)
+  page.drawSvgPath(`M ${r} 0 H ${bw - r} Q ${bw} 0 ${bw} ${r} V ${bh - r} Q ${bw} ${bh} ${bw - r} ${bh} H ${r} Q 0 ${bh} 0 ${bh - r} V ${r} Q 0 0 ${r} 0 Z`, { x: bx, y: by + bh, borderColor: GRID, borderWidth: 0.75 })
+  rl.forEach((ln, k) => text(ln, L + 8.3, y + 12 - 16 - k * 13.5))
 
-  // Footer on every page
-  const pages = pdf.getPages()
-  pages.forEach((p, i) => p.drawText(`JVA #${job.edge_no || ''} · Rolex Service Overview · ${ymd(date.toISOString())} · page ${i + 1} of ${pages.length}`, { x: L, y: 24, size: 7, font: reg, color: MUTED }))
   return new Blob([await pdf.save()], { type: 'application/pdf' })
 }
 export const serviceOverviewFileName = job => `JVA-${job.edge_no}-Rolex-Service-Overview.pdf`
