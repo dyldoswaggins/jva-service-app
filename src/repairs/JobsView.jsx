@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../data.js'
-import { fmtDate, maskSerial, openPrompts } from '../rules.js'
+import { fmtDate, jobStage, maskSerial, openPrompts } from '../rules.js'
 import IntakeView from './IntakeView.jsx'
 import JobView from './JobView.jsx'
 import TodoPanel from './TodoPanel.jsx'
@@ -85,7 +85,7 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
                       <span className={`pill k-${j.status === 'Estimate' ? 'estimate' : kind(j.status)}`}>{j.status}</span>
                       <span className="nm">{[client, model || maskSerial(j.serial)].filter(Boolean).join(' · ') || j.service_type}</span>
                       <span className="nm"><WmTag name={j.assigned_to} names={wmNames} small /></span>
-                      {n > 0 && <span className="nm todo">{n} to confirm</span>}
+                      {(() => { const st = jobStage(j); return st.who === 'manager' ? <span className="nm todo">{st.label.replace(/^Service manager: /, '')}</span> : st.who === 'watchmaker' ? <span className="nm">{st.label}{n > 0 ? ` · ${n} to confirm` : ''}</span> : null })()}
                     </button>
                   </li>
                 )

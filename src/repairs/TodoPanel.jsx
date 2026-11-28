@@ -1,4 +1,4 @@
-import { ROLEX_DIRECT, finishBlockers, inStoreService, timingPassed, fmtDate, isProvisional, needsValidation, openPrompts, watchLine } from '../rules.js'
+import { ROLEX_DIRECT, jobStage, finishBlockers, inStoreService, timingPassed, fmtDate, isProvisional, needsValidation, openPrompts, watchLine } from '../rules.js'
 
 // Rolex / Workflow v2.1 targets: estimate within 24 h of intake, confirmation within 24 h of the signed estimate —
 // 3 days when it falls on a weekend (store closures / holidays: judge by eye).
@@ -22,11 +22,16 @@ export function todoBuckets(jobs, kindOf, can, now = new Date()) {
   const toronto = j => vintage(j) || ROLEX_DIRECT(j) // Rolex Toronto handles it (Vintage; engraving goes straight there)
   const b = []
   if (can.edit) {
+    // Chain of service (Richard, 2026-11-28): assign → watchmaker assesses → estimate → client → confirmation → repair → finish
+    b.push({ key: 'assign', title: 'To assign', hint: 'New intakes: pick the watchmaker on the job (Watchmaker box)',
+      rows: open.filter(j => jobStage(j).step === 'assign').map(j => { const l = left(dueFrom(j.intake_at), now); return { j, note: `taken in ${fmtDate(String(j.intake_at).slice(0, 10))} · estimate ${l.text}`, late: l.late } }) })
+    b.push({ key: 'assessing', title: 'With the watchmakers', hint: 'Assessment in progress; comes back to you when sent',
+      rows: open.filter(j => jobStage(j).step === 'assess').map(j => { const l = left(dueFrom(j.intake_at), now); const p = openPrompts(j); return { j, note: `${j.assigned_to}${p ? ` · ${p} to confirm` : ''} · estimate ${l.text}`, late: l.late } }) })
     b.push({ key: 'validate', title: 'Watch validation', hint: 'Edge job #, WSC #, bracelet reference (not asked at the counter)',
       rows: open.filter(needsValidation).map(j => ({ j, note: [isProvisional(j) && 'Edge #', !j.rolex_service_no && 'WSC #', !j.bracelet_ref && 'bracelet ref'].filter(Boolean).join(', ') + ' needed' })) })
-    b.push({ key: 'estimate', title: 'Estimates to send', hint: 'Within 24 h of intake (3 days on weekends)',
-      rows: open.filter(j => j.status === 'Estimate' && !toronto(j) && !docs(j, 'estimate'))
-        .map(j => { const l = left(dueFrom(j.intake_at), now); const p = openPrompts(j); return { j, note: l.text + (p ? ` · watchmaker: ${p} to confirm` : ''), late: l.late } })
+    b.push({ key: 'estimate', title: 'Estimates to prepare', hint: 'Assessment sent by the watchmaker · within 24 h of intake (3 days on weekends)',
+      rows: open.filter(j => jobStage(j).step === 'estimate' && !docs(j, 'estimate'))
+        .map(j => { const l = left(dueFrom(j.intake_at), now); return { j, note: `${l.text} · from ${j.assigned_to || 'watchmaker'}`, late: l.late } })
         .sort((a, b) => dueFrom(a.j.intake_at) - dueFrom(b.j.intake_at)) })
     b.push({ key: 'decision', title: 'Waiting for the client', hint: 'Estimate sent, no decision yet',
       rows: open.filter(j => docs(j, 'estimate') && !j.estimate_decision)
@@ -47,14 +52,14 @@ export function todoBuckets(jobs, kindOf, can, now = new Date()) {
     rows: open.filter(j => (j.job_parts || []).some(l => l.state === 'active' && l.short_qty > 0))
       .map(j => { const n = (j.job_parts || []).filter(l => l.state === 'active' && l.short_qty > 0).length; return { j, note: `${n} part${n === 1 ? '' : 's'} short` } }) })
   if (can.bench) {
-    b.push({ key: 'prompts', title: 'To assess', hint: 'WSR check, conditions and client requests before the estimate',
-      rows: open.filter(j => j.status === 'Estimate' && !ROLEX_DIRECT(j) && openPrompts(j)).map(j => { const l = left(dueFrom(j.intake_at), now); return { j, note: `${openPrompts(j)} to confirm · estimate ${l.text}`, late: l.late } })
+    if (!can.edit) b.push({ key: 'prompts', title: 'To assess', hint: 'Assigned to you: prompts, parts and work, then Send to service manager',
+      rows: open.filter(j => jobStage(j).step === 'assess').map(j => { const l = left(dueFrom(j.intake_at), now); return { j, note: `${openPrompts(j)} to confirm · estimate ${l.text}`, late: l.late } })
         .sort((a, b) => dueFrom(a.j.intake_at) - dueFrom(b.j.intake_at)) })
     b.push({ key: 'qc', title: 'Final QC', hint: 'Timing passed: a second watchmaker checks and signs off',
       rows: open.filter(j => inStoreService(j) && timingPassed(j) && !j.qc_at).map(j => ({ j, note: 'timing passed · QC sign-off needed' })) })
     const eta = j => j.eta_override || j.eta_quoted || '9999'
     b.push({ key: 'bench', title: 'Bench queue', hint: 'Approved work, by ETA',
-      rows: open.filter(j => j.estimate_decision === 'accepted' && !toronto(j)).sort((a, b) => (eta(a) < eta(b) ? -1 : eta(a) > eta(b) ? 1 : a.intake_at < b.intake_at ? -1 : 1))
+      rows: open.filter(j => jobStage(j).step === 'service').sort((a, b) => (eta(a) < eta(b) ? -1 : eta(a) > eta(b) ? 1 : a.intake_at < b.intake_at ? -1 : 1))
         .map(j => ({ j, note: `${j.status}${j.eta_override || j.eta_quoted ? ` · ETA ${fmtDate(j.eta_override || j.eta_quoted)}` : ''}` })) })
   }
   return b

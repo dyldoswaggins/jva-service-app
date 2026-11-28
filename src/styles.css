@@ -543,3 +543,12 @@ button, a.btn, .chip, .card, label.tog { -webkit-tap-highlight-color: transparen
 .wmblock-h b { color: var(--wm); font-size: 18px; }
 .wmblock > .panel { margin-top: 10px; }
 select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600; background: var(--wm-bg); }
+
+/* Chain of service: who has the job now (Richard, 2026-11-28) */
+.stageline { margin: 2px 0 10px; padding: 6px 10px; border-left: 3px solid var(--line); background: var(--band); border-radius: 4px; }
+.stageline.mine { border-left-color: var(--gold); }
+.handoff { border-left: 3px solid var(--gold); }
+.handoff.done { border-left-color: var(--line); }
+.handoff .checklist { list-style: none; padding: 0; margin: 4px 0 8px; }
+.handoff .checklist li { padding: 3px 0; }
+.sav-head .confirmbar.delbar { flex-basis: 100%; }

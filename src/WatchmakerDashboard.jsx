@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from './data.js'
-import { ROLEX_DIRECT, fmtDate, inStoreService, openPrompts, timingPassed, watchLine } from './rules.js'
+import { jobStage, fmtDate, inStoreService, openPrompts, timingPassed, watchLine } from './rules.js'
 import { dueFrom } from './repairs/TodoPanel.jsx'
 import { WmScope } from './repairs/Assign.jsx'
 import { useWatchmakerScope, useWatchmakers, wmClass } from './watchmakers.js'
@@ -41,9 +41,10 @@ export default function WatchmakerDashboard({ onOpenJob }) {
     const now = new Date(), wk = monday(now)
     const mineAll = jobs.filter(j => scope === 'all' || (scope === 'none' ? !ownerOf(j) : ownerOf(j) === scope))
     const open = mineAll.filter(j => ['open', 'away'].includes(kindOf(j.status)))
-    const assess = open.filter(j => j.status === 'Estimate' && !ROLEX_DIRECT(j) && openPrompts(j))
+    // Chain of service: only jobs the service manager has assigned, until the watchmaker sends the assessment
+    const assess = open.filter(j => jobStage(j).step === 'assess')
       .map(j => ({ j, due: dueFrom(j.intake_at) })).sort((a, b) => a.due - b.due)
-    const bench = open.filter(j => j.estimate_decision === 'accepted' && inStoreService(j) && !['Done', 'Ready for pickup'].includes(j.status))
+    const bench = open.filter(j => jobStage(j).step === 'service' && inStoreService(j))
       .sort((a, b) => ((etaOf(a) || '9999') < (etaOf(b) || '9999') ? -1 : (etaOf(a) || '9999') > (etaOf(b) || '9999') ? 1 : a.intake_at < b.intake_at ? -1 : 1))
     const qc = bench.filter(j => timingPassed(j) && !j.qc_at)
     const timing = bench.filter(j => !timingPassed(j) && j.status === 'Timekeeping')
@@ -89,7 +90,7 @@ export default function WatchmakerDashboard({ onOpenJob }) {
       <section key={o || 'none'} className={'wmblock ' + wmClass(o, names)}>
       <div className="wmblock-h"><b>{o || 'Unassigned'}</b> <span className="msg">{assess.length} to assess · {bench.length} on the bench</span></div>
       <section className="panel">
-        <h3>To assess <span className="msg">· WSR check, conditions and client requests, then the estimate</span></h3>
+        <h3>To assess <span className="msg">· assigned by the service manager: prompts, parts and work, then Send to service manager</span></h3>
         {assess.length ? (
           <table className="imp jobs">
             <thead><tr><th>Job #</th><th>Watch</th><th>Service</th><th className="r">Prompts</th><th>Estimate</th><th className="r">Time on job</th></tr></thead>

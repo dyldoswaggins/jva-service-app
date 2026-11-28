@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../data.js'
-import { CONDITIONS, ROLEX_DIRECT, finishBlockers, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine } from '../rules.js'
+import { CONDITIONS, ROLEX_DIRECT, finishBlockers, jobStage, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine } from '../rules.js'
 import JobParts from './JobParts.jsx'
 import JobServiceInfo from './JobServiceInfo.jsx'
 import JobDocuments from './JobDocuments.jsx'
@@ -17,6 +17,7 @@ import JobValidation from './JobValidation.jsx'
 import SavSheet from './SavSheet.jsx'
 import DocPreview from './DocPreview.jsx'
 import { WmTag } from './Assign.jsx'
+import { DeleteIntake, SendAssessment, ServiceDone } from './Handoff.jsx'
 import { useWatchmakers } from '../watchmakers.js'
 
 // Print a PDF straight from the page (hidden frame); iPad/Safari falls back to opening it to print or share
@@ -303,7 +304,9 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         <div className="actions sav-head">
           <h2 className="grow"><span className="mono">{job.edge_no}</span> · {watchLine(job)}</h2>
           {timer}
+          <DeleteIntake job={job} userId={userId} actions={actions} onDeleted={() => { onListChange?.(); onBack() }} />
         </div>
+        {!job.deleted_at && (() => { const st = jobStage(job); return <p className={'stageline' + (st.who === 'manager' ? ' mine' : '')}><span className="msg">Now:</span> <b>{st.label}</b></p> })()}
         {job.deleted_at && <p className="flagline">This intake was deleted on {fmtTime(job.deleted_at)}{job.deleted_by ? ` by ${who(job.deleted_by)}` : ''}. It is hidden from every list. <button type="button" className="btn solid" onClick={restore}>Restore</button></p>}
         <div className="sav-tabs" role="tablist">
           {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}
@@ -339,16 +342,18 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     const finished = ['Done', 'Ready for pickup', 'Picked up'].includes(job.status)
     const steps = [
       ['overview', 'Overview', false],
-      ...(!direct ? [['assess', 'Assess', pending === 0 && job.status !== 'Estimate']] : []),
+      ...(!direct ? [['assess', 'Assess', !!job.assessed_at || (pending === 0 && job.status !== 'Estimate')]] : []),
       ...(inHouse ? [['parts', 'Parts', !!job.stock_taken_at], ['timing', 'Timing & QC', finishBlockers(job).length === 0 && !!job.qc_at]] : []),
-      ...(job.status !== 'Estimate' ? [['finish', 'Finish', finished]] : []),
+      ...(job.status !== 'Estimate' ? [['finish', 'Finish', !!job.completed_at || finished]] : []),
       ['records', 'Records', false],
     ]
-    const at = direct ? 'overview' : job.status === 'Estimate' ? 'assess' : finished ? 'finish'
+    const at = direct ? 'overview' : job.status === 'Estimate' ? (inHouse && pending === 0 ? 'parts' : 'assess') : finished || job.completed_at ? 'finish'
       : inHouse ? (!job.stock_taken_at ? 'parts' : finishBlockers(job).length || !job.qc_at ? 'timing' : 'finish') : 'finish'
     const step = steps.some(s => s[0] === tab) ? tab : at
     const idx = steps.findIndex(s => s[0] === step)
     const next = steps[idx + 1]
+    const stage = jobStage(job)
+    const sendIt = <SendAssessment job={job} userId={userId} who={who} actions={actions} onChange={load} />
     return (
       <div className="job wm">
         <div className="actions wm-head">
@@ -359,6 +364,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
         </div>
         <p className="msg wm-sub"><WmTag name={job.assigned_to} names={wmNames} /> {[job.service_type, job.classification].filter(Boolean).join(' · ')} · serial {job.serial || '—'} · taken in {fmtDate(String(job.intake_at).slice(0, 10))}
           {pending > 0 && !direct ? <> · <b className="tag warn">{pending} to confirm</b></> : ''}</p>
+        <p className={'stageline' + (stage.who === 'watchmaker' ? ' mine' : '')}><span className="msg">Now:</span> <b>{stage.label}</b></p>
         <div className="wm-steps" role="tablist">
           {steps.map(([k, label, done], i) => (
             <button key={k} type="button" role="tab" aria-selected={step === k} data-done={done || undefined} data-now={k === at || undefined} onClick={() => setTab(k)}>
@@ -372,10 +378,11 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           {prompts || <p className="flagline good">WSR check, intake conditions and client requests: all answered.</p>}
           {analysis}
           {assessment}
+          {job.status === 'Estimate' && (inHouse ? <p className="msg">Next: choose the parts (step Parts), then send it to the service manager.</p> : sendIt)}
         </>}
-        {step === 'parts' && parts}
+        {step === 'parts' && <>{parts}{job.status === 'Estimate' && sendIt}</>}
         {step === 'timing' && timing}
-        {step === 'finish' && completion}
+        {step === 'finish' && <ServiceDone job={job} actions={actions} onChange={load} />}
         {step === 'records' && <>{watchDetails}{filed}</>}
         {next && next[0] !== 'records' && (
           <div className="actions wm-next"><span className="grow" />

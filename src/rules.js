@@ -266,3 +266,24 @@ export function download(name, text, type = 'text/csv') {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
+
+// ---- Chain of service (Richard, 2026-11-28) ----
+// Sales intake → Service Manager assigns → watchmaker assesses (prompts, parts, work) and sends it → Service Manager:
+// estimate, client decision, confirmation → watchmaker: repair, timing, QC, "Service done" → Service Manager: call, pickup, invoice.
+// Returns who has the job now and the step: { who: 'manager' | 'watchmaker' | 'rolex' | null, step, label }.
+const hasDoc = (j, k) => (j.job_docs || []).some(d => d.kind === k)
+export function jobStage(j) {
+  const wm = j.assigned_to || 'the watchmaker'
+  if (['Picked up', 'Cancelled'].includes(j.status)) return { who: null, step: 'closed', label: j.status }
+  if (j.status === 'Sent to Toronto') return { who: 'rolex', step: 'toronto', label: 'At Rolex Toronto' }
+  if (ROLEX_DIRECT(j) || j.classification === 'Vintage') return { who: 'manager', step: 'toronto', label: 'Service manager: send to Rolex Toronto' }
+  if (j.completed_at || ['Done', 'Ready for pickup'].includes(j.status)) return { who: 'manager', step: 'finish', label: 'Service manager: call the client, pickup, invoice' }
+  if (j.status === 'Estimate' && !j.estimate_decision) {
+    if (!j.assigned_to) return { who: 'manager', step: 'assign', label: 'Service manager: assign a watchmaker' }
+    if (!j.assessed_at) return { who: 'watchmaker', step: 'assess', label: `With ${wm}: assessment` }
+    return { who: 'manager', step: 'estimate', label: hasDoc(j, 'estimate') ? 'Service manager: waiting for the client' : 'Service manager: estimate to prepare' }
+  }
+  if (j.estimate_decision === 'refused') return { who: 'manager', step: 'refused', label: 'Service manager: client refused, arrange return' }
+  if (j.estimate_decision && !hasDoc(j, 'confirmation')) return { who: 'manager', step: 'confirm', label: 'Service manager: confirmation to send' }
+  return { who: 'watchmaker', step: 'service', label: `With ${wm}: repair` }
+}

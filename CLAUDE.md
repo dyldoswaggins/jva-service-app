@@ -182,6 +182,15 @@ Rebuild its sections as the job screen, **dropping the Client field**. Its watch
 - All writes go through `build_ctr_kit`, `add_job_part`, `remove_job_part`, `request_reorder` (watchmaker/Admin); `job_parts` has no direct write access.
 - Note: retail prices exist for 220 movement parts only (Jared's lists); case/bracelet parts mostly show "–" until retail is filled.
 
+### Chain of service (Richard, 2026-11-28, migration 042)
+1. **Sales**: intake.
+2. **Service Manager**: assigns the job to a watchmaker (Watchmaker box on the SAV sheet; dashboard card "To assign").
+3. **Watchmaker**: assessment (WSR, prompts, analysis, necessary/optional work, parts), then **Send to service manager** (`jobs.assessed_at/by`; "Take back to change" until the client decides).
+4. **Service Manager**: estimate, client decision, confirmation (estimate, confirmation and invoice are Service Manager only).
+5. **Watchmaker**: repair, adds/removes parts, timing, final QC, then **Service done** (`completed_at` + status Done).
+6. **Service Manager**: call the client, pickup, invoice.
+Who has the job now = `jobStage()` in rules.js ("Now:" line on the job, job list, dashboards, Bench). Watchmakers see a job to assess only once it is assigned. **Delete intake** (Service Manager only) also sits at the top of every job.
+
 ### Who does what
 - **Sales at intake:** job links (Edge #, Rolex #, MRWS), service type (CTR, Partial, Warranty, Quick Service), requests, **visible condition** using the same strict terms.
 - **Watchmaker at the bench, one pass top to bottom:**
@@ -387,3 +396,4 @@ Cut-over: freeze counts in the artifact, re-export, import, switch. Keep the art
 | 2026-11-27 | **Watchmaker screens in workshop order (Richard).** Job page (watchmaker): steps Overview → Assess → Parts → Timing & QC → Finish (+ Records), opens on the step the job is at, ✓ on done steps, "Next" button (`JobView` `wm` branch). Jobs tab (non-Admin): grouped by stage (To assess, With the client, Waiting on parts, Ready for the bench, On the bench, At Rolex Toronto, Finished), filters In progress / Finished / All, no duplicate to-do box. Bench tiles numbered 1–5. Service Manager screens unchanged. |
 | 2026-11-27 | Lead time (Richard): one **weeks box** (`src/repairs/WeeksBox.jsx`) at Sales intake (Estimated weeks) and on the SAV sheet (Service lead time): type, or tap ▾ for **Approximately 2 … 18 weeks** (`LEAD_TIMES` in savCatalog.js). Replaces the 3–18 intake list and the SAV sheet's short suggestion list. |
 | 2026-11-27 | **Assign jobs to watchmakers (Richard).** Migration 041: `jobs.assigned_to` (first name), `assigned_by`, `assigned_at`; app_settings `watchmakers` = Emmanuel, Jared (`src/watchmakers.js`). Service Manager: **Watchmaker** box in the SAV sheet's Job panel (saves at once, Undo) + coloured name tag in the job list. Watchmaker Bench and Jobs: one block per watchmaker in their colour (Emmanuel blue, Jared plum, Unassigned grey; never red/green), "Show: All watchmakers / Emmanuel / Jared / Unassigned" kept on the device (no individual watchmaker sign-in yet); job page shows the name. |
+| 2026-11-28 | **Chain of service (Richard).** Migration 042: `jobs.assessed_at`, `assessed_by`. `jobStage()` (rules.js) decides who has the job: To assign → With the watchmaker (assessment) → Estimate to prepare / waiting for the client / confirmation to send → With the watchmaker (repair) → Service manager (call, pickup, invoice). Watchmaker: **Send to service manager** (after Parts, prompts must be answered) and **Service done** (after timing + QC) (`Handoff.jsx`); the Service Manager checklist no longer shows on the watchmaker's Finish step. Service Manager dashboard: To assign, With the watchmakers, Estimates to prepare (only once sent). "Now:" line on every job, stage in the job list. **Delete intake** button at the top of every job, Service Manager only (same warning, restorable). |
