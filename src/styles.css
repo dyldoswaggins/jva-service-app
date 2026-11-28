@@ -599,3 +599,13 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .partreq-head, .partreq-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(160px, 2fr) 72px 40px; gap: 8px; align-items: center; }
 .partreq-row input { width: 100%; }
 @media (max-width: 640px) { .partreq-head, .partreq-row { grid-template-columns: 1fr 1.4fr 60px 36px; gap: 4px; } }
+/* Timing analysis (Richard, 2026-11-28): criterion boxes, s/d and hr boxes with a fixed unit */
+.timing .criteria { display: grid; gap: 8px; }
+.timing .criteria label { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.unitbox { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding-right: 8px; }
+.unitbox:focus-within { outline: 2px solid var(--focus); }
+.unitbox input { border: 0 !important; outline: none; background: transparent; width: 72px; text-align: right; box-shadow: none; }
+.unitbox span { color: var(--muted); user-select: none; padding-left: 4px; }
+.timing .gaprow td { height: 18px; border: 0 !important; background: transparent !important; padding: 0; }
+.timing .prrow td { border-top: 1px solid var(--line); }
+.timing .dailyrow td { border-top: 1px solid var(--line); }

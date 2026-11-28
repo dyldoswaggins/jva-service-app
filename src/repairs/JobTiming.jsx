@@ -5,11 +5,15 @@ import { makeTimingSheet } from '../docs/timingSheet.js'
 
 // Rolex TIMING ANALYSIS (Ref. E6220-11), entered by the watchmaker. Workshop + archive only (never given to the client).
 // 1st criterion = max − min of all rates; 2nd criterion = average rate at 0 hr; actual daily rate = average of the 4-day differences.
-export const POSITIONS = ['Crown left', 'Crown down', 'Crown up', 'Dial up', 'Dial down']
+// Order (Richard, 2026-11-28): Crown down, Crown left, Crown up. Sheets saved before that (no v) had Crown left first: normSheet() swaps them.
+export const POSITIONS = ['Crown down', 'Crown left', 'Crown up', 'Dial up', 'Dial down']
+export const normSheet = s => (!s || s.v >= 2 ? s : { ...s, v: 2, pos: s.pos ? [s.pos[1], s.pos[0], ...s.pos.slice(2)] : s.pos })
 export const OBS = ['Manual winding maximum (0 hr)', 'Dial up / 24 hr', 'Cyclostock / 24 hr', 'Crown up / 24 hr']
 const n = v => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v))
 const r1 = v => (v == null ? null : Math.round(v * 10) / 10)
 
+// The three results are filled in by the watchmaker (Richard, 2026-11-28); the calculated value shows in the box until then.
+const pick = (typed, calc) => (n(typed) != null ? n(typed) : calc)
 export function timingCalc(s) {
   const rates = s.pos.flatMap(p => [n(p.r24), n(p.r0)]).filter(v => v != null)
   const zero = s.pos.map(p => n(p.r0)).filter(v => v != null)
@@ -22,7 +26,7 @@ export function timingCalc(s) {
 }
 const blank = (job, name) => ({ watchmaker: name || '', calibre: job.calibre || '', repair: job.edge_no, movement_serial: job.movement_serial || '',
   case_serial: job.serial || '', case_ref: job.watch_ref || '', pos: POSITIONS.map(() => ({ r24: '', a24: '', r0: '', a0: '' })),
-  obs: OBS.map(() => ({ date: '', time: '', state: '', diff: '' })), pr: { date: '', time: '', hours: '' }, result: '' })
+  obs: OBS.map(() => ({ date: '', time: '', state: '', diff: '' })), pr: { date: '', time: '', position: '', hours: '' }, result: '', c1: '', c2: '', daily: '', v: 2 })
 
 // Final QC (Dylan, 2026-11-12): after the timing passes, a second watchmaker checks the watch; the watchmaker presses the button to record
 // their sign-off. Invoice, Done and Ready for pickup wait for it.
@@ -67,13 +71,15 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
   async function save() {
     setMsg('')
     if (!s.result) return setMsg('Mark the result: passed or not passed.')
-    const sheet = { ...s, ...timingCalc(s), id: s.id || crypto.randomUUID(), at: new Date().toISOString(), by: userId }
+    const k = timingCalc(s)
+    const sheet = { ...s, c1: pick(s.c1, k.c1), c2: pick(s.c2, k.c2), daily: pick(s.daily, k.daily), id: s.id || crypto.randomUUID(), at: new Date().toISOString(), by: userId }
     try {
       await api.updateJob(job.id, { timing: s.id ? sheets.map(x => (x.id === s.id ? sheet : x)) : [...sheets, sheet] })
       actions.say('Timing analysis saved'); setS(null); onChange()
     } catch (e) { setMsg(e.message) }
   }
-  const print = async sheet => window.open(URL.createObjectURL(await makeTimingSheet({ sheet, job })), '_blank')
+  const print = async sheet => window.open(URL.createObjectURL(await makeTimingSheet({ sheet: normSheet(sheet), job })), '_blank')
+  const unit = (v, on, u, ph) => <span className="unitbox"><input value={v ?? ''} onChange={e => on(e.target.value)} inputMode="decimal" placeholder={ph} aria-label={u} /><span>{u}</span></span>
   const inp = (v, on, w = 64, ph = '') => <input value={v} onChange={e => on(e.target.value)} style={{ width: w }} inputMode="decimal" placeholder={ph} />
 
   return (
@@ -81,7 +87,7 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
       <div className="actions">
         <h3 className="grow">Timing analysis</h3>
         {last && <button type="button" className="btn" onClick={() => print(last)}>Print</button>}
-        {can.bench && !s && <button type="button" className="btn solid" onClick={() => setS(last ? { ...last } : blank(job, who(userId)))}>{last ? 'Edit' : 'Enter timing'}</button>}
+        {can.bench && !s && <button type="button" className="btn solid" onClick={() => setS(last ? { ...normSheet(last), pr: { position: '', ...normSheet(last).pr } } : blank(job, who(userId)))}>{last ? 'Edit' : 'Enter timing'}</button>}
         {can.bench && !s && last && <button type="button" className="btn" onClick={() => setS(blank(job, who(userId)))}>New test</button>}
       </div>
       {!s && (last
@@ -102,7 +108,10 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
                 <td className="r">{inp(s.pos[i].r0, v => setPos(i, 'r0', v))}</td><td className="r">{inp(s.pos[i].a0, v => setPos(i, 'a0', v))}</td></tr>
             ))}</tbody>
           </table>
-          <p><b>1st criterion</b> <span className="msg">(difference between minimum and maximum rate values)</span>: <b>{calc.c1 ?? '—'}</b> · <b>2nd criterion</b> <span className="msg">(average rate at 0 hr)</span>: <b>{calc.c2 ?? '—'}</b></p>
+          <div className="criteria">
+            <label><span><b>1st criterion</b> <span className="msg">(difference between minimum and maximum rate values)</span></span>{inp(s.c1 ?? '', v => setS({ ...s, c1: v }), 90, calc.c1 != null ? String(calc.c1) : '')}</label>
+            <label><span><b>2nd criterion</b> <span className="msg">(average rate at 0 hr)</span></span>{inp(s.c2 ?? '', v => setS({ ...s, c2: v }), 90, calc.c2 != null ? String(calc.c2) : '')}</label>
+          </div>
           <b>Observation for 4 days with case back tightened and locked</b>
           <table className="imp">
             <thead><tr><th>Day</th><th>Date</th><th>Time</th><th>Position</th><th className="r">State</th><th className="r">Difference</th></tr></thead>
@@ -111,12 +120,14 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
                 <td><input type="time" value={s.obs[i].time} onChange={e => setObs(i, 'time', e.target.value)} /></td><td>{o}</td>
                 <td className="r">{inp(s.obs[i].state, v => setObs(i, 'state', v))}</td><td className="r">{i ? inp(s.obs[i].diff, v => setObs(i, 'diff', v)) : '—'}</td></tr>
             ))}
-              <tr><td>4</td><td><input type="date" value={s.pr.date} onChange={e => setS({ ...s, pr: { ...s.pr, date: e.target.value } })} /></td>
-                <td><input type="time" value={s.pr.time} onChange={e => setS({ ...s, pr: { ...s.pr, time: e.target.value } })} /></td><td>Power reserve (hr)</td>
-                <td className="r">{inp(s.pr.hours, v => setS({ ...s, pr: { ...s.pr, hours: v } }))}</td><td /></tr>
+              <tr className="dailyrow"><td colSpan={5}><b>Actual daily rate:</b> <span className="msg">(average difference)</span></td>
+                <td className="r">{unit(s.daily, v => setS({ ...s, daily: v }), 's/d', calc.daily != null ? String(calc.daily) : '')}</td></tr>
+              <tr className="gaprow" aria-hidden="true"><td colSpan={6} /></tr>
+              <tr className="prrow"><td>4</td><td><input type="date" value={s.pr.date} onChange={e => setS({ ...s, pr: { ...s.pr, date: e.target.value } })} /></td>
+                <td><input type="time" value={s.pr.time} onChange={e => setS({ ...s, pr: { ...s.pr, time: e.target.value } })} /></td><td><input value={s.pr.position || ''} onChange={e => setS({ ...s, pr: { ...s.pr, position: e.target.value } })} placeholder="Position" aria-label="Position" /></td>
+                <td className="r">{unit(s.pr.hours, v => setS({ ...s, pr: { ...s.pr, hours: v } }), 'hr', '')}</td><td /></tr>
             </tbody>
           </table>
-          <p><b>Actual daily rate</b> <span className="msg">(average difference)</span>: <b>{calc.daily ?? '—'} s/d</b></p>
           <div className="chips">
             <button type="button" className="chip" aria-pressed={s.result === 'pass'} onClick={() => setS({ ...s, result: 'pass' })}>✓ Passed</button>
             <button type="button" className="chip" aria-pressed={s.result === 'fail'} onClick={() => setS({ ...s, result: 'fail' })}>✗ Not passed</button>
