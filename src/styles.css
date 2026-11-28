@@ -585,3 +585,6 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .wm-next .wm-nextbtn { min-width: 220px; }
 .wm-steps button:disabled { opacity: .45; cursor: not-allowed; }
 .wm-nextbtn:disabled { opacity: .55; cursor: not-allowed; }
+/* Handoff buttons (Send to service manager, Service done): big, like the Next button (Richard, 2026-11-28) */
+.handoff-btn { min-height: 52px; padding: 12px 28px; font-size: 17px; font-weight: 700; border-radius: 8px; }
+.handoff-btn:disabled { opacity: .55; cursor: not-allowed; }

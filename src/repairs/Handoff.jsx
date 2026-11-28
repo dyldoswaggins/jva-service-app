@@ -40,7 +40,7 @@ export function SendAssessment({ job, userId, who, actions, onChange, allParts }
         <li>{work ? '✓' : '•'} Parts and work chosen <span className="msg">({work ? `${work} line${work === 1 ? '' : 's'} beyond the CTR kit` : 'none beyond the CTR kit; fine if nothing else is needed'})</span></li>
       </ul>
       <div className="actions">
-        <button type="button" className="btn solid" disabled={pending > 0 || busy} onClick={send}>
+        <button type="button" className="btn solid handoff-btn" disabled={pending > 0 || busy} onClick={send}>
           {busy ? 'Sending…' : 'Send to service manager →'}</button>
         {pending > 0 && <span className="msg">Answer the prompts above first.</span>}
       </div>
@@ -68,7 +68,7 @@ export function ServiceDone({ job, actions, onChange }) {
         <li>{blockers.includes('final QC signed off') ? '•' : '✓'} Final QC signed off (second watchmaker)</li>
       </ul>
       <div className="actions">
-        <button type="button" className="btn solid" disabled={blockers.length > 0}
+        <button type="button" className="btn solid handoff-btn" disabled={blockers.length > 0}
           onClick={() => run({ completed_at: new Date().toISOString(), status: 'Done' }, `${job.edge_no}: service done, back to the service manager`, { completed_at: null, status: job.status })}>
           ✓ Service done → service manager</button>
         {blockers.length > 0 && <span className="msg">First: {blockers.join(' and ')} (step Timing &amp; QC).</span>}
