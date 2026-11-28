@@ -212,6 +212,12 @@ const live = {
     return data
   },
   // ---------- settings, ETA, photos ----------
+  // Intake part suggestions for the watch (migration 044): part #, name and customer price only, never the cost
+  async intakePartSuggestions(ref, calibres) {
+    const { data, error } = await supabase.rpc('intake_part_suggestions', { p_ref: ref || '', p_calibres: calibres || '' })
+    if (error) throw error
+    return data || []
+  },
   async loadSettings() {
     const { data, error } = await supabase.from('app_settings').select('*')
     if (error) throw error

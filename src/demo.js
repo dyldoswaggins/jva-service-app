@@ -239,6 +239,11 @@ export function makeDemo() {
       }
       Object.assign(j, fields)
     },
+    async intakePartSuggestions(ref, calibres) { // mirrors migration 044
+      const s = await load(), d = String(ref || '').replace(/\D/g, ''), cals = String(calibres || '').split(',').map(x => x.trim()).filter(Boolean)
+      return [...s.parts.values()].filter(p => !p.archived && ((d.length >= 4 && String(p.fits || '').replace(/\D/g, ' ').split(' ').includes(d)) || (p.cal && cals.includes(p.cal))))
+        .map(p => ({ rmc: p.rmc, name: p.name, cat: p.cat, retail: p.retail ?? null })).slice(0, 200)
+    },
     async loadSettings() {
       const s = await load()
       s.settings = s.settings || {

@@ -10,6 +10,7 @@ import { NOTES_PREFIX } from '../docs/immediateProceed.js'
 import { referenceCatalog, stripM, suggestReferences } from '../rolexReferences.js'
 import { suggestDescriptions } from '../rolexDescriptions.js'
 import WeeksBox from './WeeksBox.jsx'
+import PartRow, { SERVICE_OPTIONS, stockOptions } from './PartRow.jsx'
 import SignaturePad from './SignaturePad.jsx'
 
 const INTAKE_CONDITIONS = CONDITIONS.filter(x => x.intake !== false)
@@ -68,6 +69,16 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
 
   const set = k => e => setJob({ ...job, [k]: e.target.value })
   const model = useMemo(() => models?.get?.(modelId(job.watch_ref || '-')), [models, job.watch_ref])
+  // Parts and costs suggestions (Richard, 2026-11-28): JVA services + stock parts that fit this model / calibre (migration 044)
+  const [stockParts, setStockParts] = useState([])
+  const cals = [job.calibre, model?.cal].filter(Boolean).join(',')
+  useEffect(() => {
+    const ref = job.watch_ref.trim()
+    if (ref.replace(/\D/g, '').length < 4 && !cals) { setStockParts([]); return }
+    const t = setTimeout(() => api.intakePartSuggestions(ref, cals).then(setStockParts).catch(() => setStockParts([])), 400)
+    return () => clearTimeout(t)
+  }, [job.watch_ref, cals])
+  const partOptions = useMemo(() => [...SERVICE_OPTIONS, ...stockOptions(stockParts)], [stockParts])
   useEffect(() => {
     if (model) setJob(j => ({ ...j, watch_name: j.watch_name || model.name, calibre: j.calibre || String(model.cal || '').split(/[,\s]+/)[0] }))
   }, [model])
@@ -438,10 +449,8 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
         <div className="intake-parts">
           <h3>Parts and costs (before GST)</h3>
           {parts.map((r, i) => (
-            <div key={i} className="part-row">
-              <input value={r.p} onChange={e => setParts(ps => ps.map((x, j) => (j === i ? { ...x, p: e.target.value } : x)))} placeholder="Part, e.g. Sapphire crystal" aria-label={`Part ${i + 1}`} autoComplete="off" />
-              <span className="cost"><span aria-hidden="true">$</span><input value={r.c} onChange={e => setParts(ps => ps.map((x, j) => (j === i ? { ...x, c: e.target.value } : x)))} placeholder="0.00" inputMode="decimal" aria-label={`Cost ${i + 1}`} autoComplete="off" /></span>
-            </div>
+            <PartRow key={i} r={r} i={i} options={partOptions} modelKnown={!!job.watch_ref.trim()}
+              onChange={next => setParts(ps => ps.map((x, j) => (j === i ? next : x)))} />
           ))}
           <div className="actions">
             <button type="button" className="btn" onClick={() => setParts(ps => [...ps, { p: '', c: '' }])}>+ Add</button>
