@@ -4,10 +4,10 @@ import { braceletLine, dialLine, fmtTime, watchLine } from '../rules.js'
 // watchmaker's Overview step. Both save to the same job record, so a change on one shows on the other (live updates).
 // save(field, value): saves one field when the box is left; disabled: read only.
 const FIELDS = [
-  ['watch_ref', 'Model number', { mono: true, ph: '116333' }], ['watch_name', 'Model name', { ph: 'Datejust II' }], ['serial', 'Serial #', { mono: true }], ['calibre', 'Calibre', { mono: true, ph: '3235' }],
-  ['classification', 'Era / CTR', { select: ['Modern', 'Classic', 'Vintage'] }], ['movement_no', 'Movement #', { mono: true }], ['movement_serial', 'Movement serial', { mono: true }], ['accessories', 'Accessories received', { ph: 'Box, papers, extra links, strap' }],
-  ['dial', 'Dial description', { ph: 'Black, index' }], ['dial_ref', 'Dial ref #', { mono: true, ph: '13/116338-15' }], ['dial_serial', 'Dial serial #', { mono: true }], null,
-  ['bracelet', 'Bracelet description', { ph: 'Oyster, Oystersteel' }], ['bracelet_ref', 'Bracelet reference', { mono: true, ph: '20-72213-21' }], ['bracelet_links', 'Bracelet links', { ph: '6H: 7, 12H: 11' }], ['clasp_code', 'Clasp / bracelet code', { mono: true }],
+  ['watch_ref', 'Model number', { mono: true, ph: '116333' }], ['watch_name', 'Model name', { ph: 'Datejust II' }], ['serial', 'Serial #', { mono: true }],
+  ['classification', 'Era / CTR', { select: ['Modern', 'Classic', 'Vintage'] }], ['calibre', 'Calibre', { mono: true, ph: '3235' }], ['movement_serial', 'Movement serial', { mono: true }], ['accessories', 'Accessories received', { ph: 'Box, papers, extra links, strap' }],
+  ['dial_ref', 'Dial ref #', { mono: true, ph: '13/116338-15' }], ['dial', 'Dial description', { ph: 'Black, index' }], ['dial_serial', 'Dial serial #', { mono: true }], null,
+  ['bracelet_ref', 'Bracelet reference', { mono: true, ph: '20-72213-21' }], ['bracelet', 'Bracelet description', { ph: 'Oyster, Oystersteel' }], ['bracelet_links', 'Bracelet links', { ph: '6H: 7, 12H: 11' }], ['clasp_code', 'Clasp / bracelet code', { mono: true }],
   ['rolex_service_no', 'WSC #', { mono: true }], ['mrws_ref', 'MRWS #', { mono: true }], ['rolex_service_ref', 'Rolex service # (Toronto)', { mono: true }],
 ]
 
