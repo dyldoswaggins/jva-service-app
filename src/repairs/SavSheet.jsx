@@ -29,8 +29,13 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   const [notes, setNotes] = useState(job.estimate_notes ?? autoNotes(job, allParts))
   const [delAsk, setDelAsk] = useState(false)
   const { necessary, optional, removed } = useMemo(() => documentLines(job, allParts), [job, allParts])
-  const ok = Object.fromEntries(optional.map(l => [l.key, job.estimate_decision ? l.decision === 'accepted' : !!ticks[l.key]]))
-  const setOk = o => setTicks(o)
+  // OK ticks are saved on the job at once (line_overrides[key].ok), so the Confirmation and Invoice show them (Richard, 2026-12-01)
+  const ok = Object.fromEntries(optional.map(l => [l.key, job.estimate_decision ? l.decision === 'accepted' : !!l.ok]))
+  const setOk = o => {
+    const ov0 = job.line_overrides || {}, next = { ...ov0 }
+    for (const l of optional) { const cur = { ...(next[l.key] || {}) }; if (o[l.key]) cur.ok = true; else delete cur.ok; if (Object.keys(cur).length) next[l.key] = cur; else delete next[l.key] }
+    run(() => api.updateJob(job.id, { line_overrides: next }))
+  }
   const [asking, setAsking] = useState(null) // 'accept' | 'refuse': waiting for "Record decision"
 
   const run = async (fn, done) => { setMsg(''); try { await fn(); await onChange(); if (done) actions.say(done) } catch (e) { setMsg(e.message) } }
@@ -71,9 +76,7 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   const setOv = (key, v) => { const next = { ...ov }; if (v) next[key] = v; else delete next[key]; return api.updateJob(job.id, { line_overrides: next }) }
   const deleteLine = l => l.source === 'extra' ? removeLine(l) : run(() => setOv(l.key, { hidden: true }), `${l.label} removed from the estimate`)
   const putBack = l => run(() => setOv(l.key, null), `${l.label} put back`)
-  const moveLine = (l, kind) => run(() => l.source === 'extra'
-    ? api.updateJob(job.id, { extra_lines: extras.map(x => (x.id === l.id ? { ...x, kind, moved: true } : x)) })
-    : setOv(l.key, { kind }), `${l.label} moved to ${kind === 'optional' ? 'Options' : 'Necessary works'}`)
+  const moveLine = (l, kind) => run(() => setOv(l.key, { ...(ov[l.key] || {}), kind, ok: undefined }), `${l.label} moved to ${kind === 'optional' ? 'Options' : 'Necessary works'}`)
   const findings = (job.job_conditions || []).filter(c => c.state === 'confirmed')
   const addLine = () => {
     const a = adding, label = a.service.trim()
@@ -172,7 +175,7 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
       refused,
       accepted: [...necessary, ...acc].filter(l => l.source === 'part' && !refused).map(l => l.id),
       declined: [...decl, ...(refused ? necessary : [])].filter(l => l.source === 'part').map(l => l.id),
-      extra: extras.map(x => ({ ...x, decision: x.kind === 'optional' ? (acc.some(l => l.id === x.id) ? 'accepted' : 'declined') : (refused ? 'declined' : 'accepted') })),
+      extra: extras.map(x => ({ ...x, decision: optional.some(l => l.key === 'extra:' + x.id) ? (acc.some(l => l.key === 'extra:' + x.id) ? 'accepted' : 'declined') : (refused ? 'declined' : 'accepted') })),
     }).then(() => {
       // Lines the Service Manager moved to Options that aren't parts or extra lines keep their decision here
       const own = optional.filter(l => ['ctr', 'polish', 'vintage'].includes(l.source))

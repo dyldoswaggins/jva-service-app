@@ -9,7 +9,7 @@ export const tc = s => String(s || '').replace(/\S+/g, (w, i) => (i && /^(and|or
 export function documentLines(job, allParts) {
   const necessary = [], optional = [], removed = []
   // Service Manager overrides (Richard, 2026-12-01, migration 050): delete a line from the estimate, or move it between
-  // Necessary works and Options. Parts stay on the job (stock unchanged). Extra lines carry their own kind and are deleted outright.
+  // Necessary works and Options. Parts stay on the job (stock unchanged). Typed (extra) lines move the same way; deleting one removes it.
   const ov = job.line_overrides || {}
   const place = (line, kind) => {
     const o = ov[line.key] || {}
@@ -45,9 +45,11 @@ export function documentLines(job, allParts) {
     if (rolex !== (x.source === 'rolex')) continue
     const line = { key: 'extra:' + x.id, id: x.id, source: 'extra', label: tc(x.label) + (x.footnote ? ' (1)' : ''), price: x.price ?? null,
       subs: x.subs || (x.details ? [x.details] : []), parts: x.parts || [], decision: x.decision || null, included: !!x.included, rolex: x.source === 'rolex',
-      component: x.component || null, term: x.term || null, moved: !!x.moved }
-    ;(x.kind === 'optional' ? optional : necessary).push(line)
+      component: x.component || null, term: x.term || null }
+    place(line, x.kind === 'optional' ? 'optional' : 'necessary')
   }
+  // OK ticks on Options, saved as soon as they are ticked (Richard, 2026-12-01): the Confirmation and Invoice include them
+  for (const l of optional) if (ov[l.key]?.ok) l.ok = true
   return { necessary, optional, removed }
 }
 
@@ -78,6 +80,8 @@ export const unpriced = lines => lines.filter(l => l.price == null && !l.include
 export function decidedLines(job, allParts) {
   const { necessary, optional } = documentLines(job, allParts)
   const refused = job.estimate_decision === 'refused'
+  // Before "Record decision": the ticked (OK) options count as accepted, the others as declined
+  if (!job.estimate_decision) return { accepted: [...necessary, ...optional.filter(l => l.ok)], declined: optional.filter(l => !l.ok), refused: false }
   return {
     accepted: refused ? [] : [...necessary, ...optional.filter(l => l.decision === 'accepted')],
     declined: optional.filter(l => l.decision === 'declined' || refused),
