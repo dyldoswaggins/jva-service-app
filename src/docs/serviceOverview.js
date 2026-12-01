@@ -142,7 +142,7 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
   const ref = String(job.watch_ref || '').toUpperCase()
   const braceletInfo = [job.bracelet_links, job.clasp_code && `Clasp: ${job.clasp_code}`].filter(Boolean).join(', ')
   fields([
-    [['Ref # / model / description', [ref && (ref.startsWith('M') ? ref : 'M' + ref), String(job.watch_name || '').replace(/^rolexs+/i, '')].filter(Boolean).join(' / ')], ['Serial #', job.serial], ['Calibre', job.calibre]],
+    [['Ref # / model / description', [ref && (ref.startsWith('M') ? ref : 'M' + ref), String(job.watch_name || '').replace(/^rolex\s+/i, '')].filter(Boolean).join(' / ')], ['Serial #', job.serial], ['Calibre', job.calibre]],
     [['Movement #', job.movement_no || job.movement_serial], ['Dial ref # & description', [job.dial_ref, job.dial].filter(Boolean).join(' / ')], ['Dial serial #', job.dial_serial || 'N/A']],
     [['Bracelet # & description', [job.bracelet_ref, job.bracelet].filter(Boolean).join(' / ')], ['Bracelet info', braceletInfo], ['', '']],
   ])

@@ -89,7 +89,7 @@ export default function WatchmakerDashboard({ onOpenJob }) {
       {/* Watchmakers side by side (Richard, 2026-11-28): one column each in their colour, job cards with the client name */}
       {q.trim() ? (() => {
         // Search every job (any stage, any watchmaker): client name, job #, serial (any part), model number or name
-        const words = q.trim().toLowerCase().split(/s+/)
+        const words = q.trim().toLowerCase().split(/\s+/)
         const hay = j => [j.edge_no, j.client_name, j.serial, j.watch_ref, j.watch_name, j.assigned_to, j.status].filter(Boolean).join(' ').toLowerCase()
         const found = jobs.filter(j => words.every(w => hay(j).includes(w))).slice(0, 40)
         return (
