@@ -17,7 +17,8 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
   const sav = !!can.edit
   const [jobs, setJobs] = useState(null)
   const [statuses, setStatuses] = useState([])
-  const [filter, setFilter] = useState('open')
+  // Service Manager: All statuses by default and again every time the Jobs tab is clicked (Richard, 2026-12-01)
+  const [filter, setFilter] = useState(sav ? 'all' : 'open')
   const [q, setQ] = useState('')
   const [mode, setMode] = useState({ view: 'list' }) // list | intake | job
   const [err, setErr] = useState('')
@@ -32,7 +33,7 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
   useEffect(() => { setJobs(null); load() }, [filter === 'deleted'])
   useEffect(() => api.subscribe({ onJob: () => load() }), [])
   // From the dashboard: open a job, or show a status
-  useEffect(() => { if (jump?.id) setMode({ view: 'job', id: jump.id }); else if (jump?.filter) { setFilter(jump.filter); setMode({ view: 'list' }) } }, [jump?.n])
+  useEffect(() => { if (jump?.reset) { if (sav) setFilter('all'); setMode({ view: 'list' }) } else if (jump?.id) setMode({ view: 'job', id: jump.id }); else if (jump?.filter) { setFilter(jump.filter); setMode({ view: 'list' }) } }, [jump?.n])
 
   const kind = s => statuses.find(x => x.name === s)?.kind || 'open'
   const shown = useMemo(() => {

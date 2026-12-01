@@ -197,7 +197,7 @@ function Workshop({ session, openRole }) {
         <>
           <div className="views" role="group" aria-label="View">
             {VIEWS.filter(v => (!ADMIN_ONLY.includes(v) || can.edit) && (v !== 'Bench' || can.bench)).map(v => (
-              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => { if (v === 'Jobs') setJump({ reset: true, n: Date.now() }); setView(v) }}>
                 {v}{v === 'Reorder' && reorderN ? ` (${reorderN})` : ''}
               </button>
             ))}
