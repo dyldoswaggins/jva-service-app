@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { api } from '../data.js'
 import { CONDITIONS, conditionText, money, termsFor } from '../rules.js'
-import { autoNotes, documentLines, sumLines } from '../docs/lines.js'
+import { autoAnalysis, autoNotes, autoRequests, documentLines, sumLines } from '../docs/lines.js'
 import { CITIES, DELIVERY, DELIVERY_WEEKS, NOTES, PAYMENT_METHODS, PROVINCES, REQUESTS, ROLEX_DELIVERY, ROLEX_DUE, SERVICES } from '../savCatalog.js'
 import { WeeksField } from './WeeksBox.jsx'
 import { AssignSelect } from './Assign.jsx'
@@ -246,10 +246,8 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
           <input value={reqOther} onChange={e => setReqOther(e.target.value)} placeholder="Other request" aria-label="Other request" />
           <button type="button" className="btn small" disabled={!reqOther.trim()} onClick={() => { addReq(reqOther.trim()); setReqOther('') }}>Add</button>
         </div>
-        <div className="sav-text">{reqs.length ? reqs.map((r, i) => (
-          <span key={r.id}>{i ? ', ' : ''}{i ? r.request.replace(/^./, c => c.toLowerCase()) : r.request}
-            <span className="msg"> ({r.state === 'to_review' ? 'watchmaker to review' : r.state === 'included' ? 'included' : `not included${r.reason ? `: ${r.reason}` : ''}`})</span></span>
-        )) : <span className="msg">No requests yet.</span>}</div>
+        <Wording job={job} field="requests_text" auto={autoRequests(job)} saveJob={saveJob} label="Customer requests wording" />
+        {reqs.length > 0 && <p className="hint">{reqs.map(r => `${r.request}: ${r.state === 'to_review' ? 'watchmaker to review' : r.state === 'included' ? 'included' : `not included${r.reason ? ` (${r.reason})` : ''}`}`).join(' · ')}</p>}
         <p className="hint">New requests go to the watchmaker to include in the estimate or not.</p>
       </section>
 
@@ -265,7 +263,7 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
             ))}
           </select>
         </div>
-        <div className="sav-text">{conds.length ? conditionText(conds) + '.' : <span className="msg">Nothing confirmed yet.</span>}</div>
+        <Wording job={job} field="analysis_text" auto={conds.length ? autoAnalysis(job) : ''} saveJob={saveJob} label="Watch analysis wording" placeholder="Nothing confirmed yet." />
         {conds.length > 0 && <div className="chips small">{conds.map(c => <span key={c.id} className="chip">{c.component}: {c.term}<button type="button" className="x" aria-label={`Remove ${c.component} ${c.term}`} onClick={() => dropCond(c)}>×</button></span>)}</div>}
         {waiting > 0 && <p className="hint">{waiting} condition{waiting === 1 ? '' : 's'} noted at intake still to be confirmed by the watchmaker.</p>}
       </section>
@@ -362,6 +360,20 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+// Editable wording box (Richard, 2026-12-01, migration 051): shows the automatic wording; typing your own replaces it on the
+// Estimate and Confirmation. "Reset" goes back to the automatic wording (which follows the requests / conditions again).
+function Wording({ job, field, auto, saveJob, label, placeholder = '' }) {
+  const own = job[field]
+  const shown = own ?? auto
+  return (
+    <div className="wording">
+      <textarea key={`${field}:${shown}`} className="sav-text" defaultValue={shown} placeholder={placeholder} aria-label={label} rows={Math.max(2, Math.ceil(String(shown || '').length / 95))}
+        onBlur={e => { const v = e.target.value.trim(); saveJob(field, !v || v === String(auto).trim() ? '' : v) }} />
+      {own != null && <p className="hint">Edited: this wording prints on the documents. <button type="button" className="linkbtn" onClick={() => saveJob(field, '')}>Reset to automatic</button></p>}
     </div>
   )
 }

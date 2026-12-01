@@ -692,3 +692,5 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .sav-removed .lbl { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 .sav-removed .chip { display: inline-flex; gap: 8px; align-items: center; }
 @media (max-width: 760px) { .sav .li, .sav .li.opt { grid-template-columns: 1fr 1fr; } }
+/* Editable Customer requests / Watch analysis wording (Richard, 2026-12-01) */
+.wording textarea.sav-text { width: 100%; resize: vertical; font: inherit; color: var(--fg); line-height: 1.4; }

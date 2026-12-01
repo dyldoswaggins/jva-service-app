@@ -1,3 +1,4 @@
+import { conditionText } from '../rules.js'
 // The one place that decides what goes on the Estimate, Confirmation and Invoice.
 // Rolex: Necessary and Optional work separated; every service and every charged part listed with MSRP CAD (tax excl.).
 // CTR kit / In-CTR / upgrade parts are inside the CTR set price and are never printed.
@@ -66,6 +67,15 @@ export function analysisText(job, conditionText) {
   const reasons = partReasons(job, cond)
   return [cond, ...reasons].filter(Boolean).join('. ') + ((cond || reasons.length) ? '.' : '')
 }
+
+// Automatic wording for Customer Requests and Watch Analysis on the documents (the job sheet shows it, editable)
+const capF = s => String(s || '').replace(/^./, c => c.toUpperCase())
+const lowF = s => String(s || '').replace(/^./, c => c.toLowerCase())
+const requestList = job => (job.estimate_source === 'rolex' && job.rolex_estimate?.requests
+  ? job.rolex_estimate.requests.split(/,\s*/) : (job.job_requests || []).map(r => r.request))
+// SAV: one line, "Perform complete overhaul, repair bracelet, replace crystal"
+export const autoRequests = job => requestList(job).map((r, i) => (i ? lowF(r) : capF(r))).join(', ')
+export const autoAnalysis = job => (job.estimate_source === 'rolex' && job.rolex_estimate?.analysis) || analysisText(job, conditionText) || 'No marks found.'
 
 // Optional work must be backed by a confirmed finding in the watch analysis (Dylan, 2026-11-09)
 export const findings = job => (job.job_conditions || []).filter(c => c.state === 'confirmed')

@@ -2,17 +2,13 @@
 // colour J.VAIR logo, 8.14 pt, same header as the post-audit receipt. Content: docs/rolex-customer-documents.md.
 // Lines come from src/docs/lines.js; wording and order from the SAV page.
 import { buildDocument } from './rolexDoc.js'
-import { EXCHANGE_NOTE, analysisText, decidedLines, documentLines, sumLines } from './lines.js'
-import { conditionText } from '../rules.js'
+import { EXCHANGE_NOTE, autoAnalysis, autoRequests, decidedLines, documentLines, sumLines } from './lines.js'
 import { NO_OPTIONS, SERVICE_EMAIL } from '../savCatalog.js'
 
 const cap = s => String(s || '').replace(/^./, c => c.toUpperCase())
-const low = s => String(s || '').replace(/^./, c => c.toLowerCase())
-const requestList = job => (job.estimate_source === 'rolex' && job.rolex_estimate?.requests
-  ? job.rolex_estimate.requests.split(/,\s*/) : (job.job_requests || []).map(r => r.request))
-// SAV: one line, "Perform complete overhaul, repair bracelet, replace crystal"
-const requestsOf = job => requestList(job).map((r, i) => (i ? low(r) : cap(r))).join(', ')
-const analysisOf = job => (job.estimate_source === 'rolex' && job.rolex_estimate?.analysis) || analysisText(job, conditionText) || 'No marks found.'
+// The Service Manager's own wording wins when typed on the job sheet (Richard, 2026-12-01, migration 051)
+const requestsOf = job => job.requests_text?.trim() || autoRequests(job)
+const analysisOf = job => job.analysis_text?.trim() || autoAnalysis(job)
 const detailOf = l => [...(l.subs || []), ...(l.parts || [])].filter(Boolean).join('. ')
 const item = (d, l, o) => d.savItem({ label: l.label, price: l.price, detail: detailOf(l), ...o })
 const notesOf = notes => [EXCHANGE_NOTE, ...(notes || '').split(/\n/).map(x => x.trim()).filter(x => x && x !== EXCHANGE_NOTE && !/^This estimate is intended to inform/i.test(x))].join('\n')
