@@ -694,3 +694,6 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 @media (max-width: 760px) { .sav .li, .sav .li.opt { grid-template-columns: 1fr 1fr; } }
 /* Editable Customer requests / Watch analysis wording (Richard, 2026-12-01) */
 .wording textarea.sav-text { width: 100%; resize: vertical; font: inherit; color: var(--fg); line-height: 1.4; }
+/* Service lead time list on the SAV sheet: same size as the form's fields (Richard, 2026-12-01); the iPad intake keeps its larger list */
+.sav .weeksbox .suggest { width: max(100%, 240px); }
+.sav .weeksbox .suggest li { font-size: 14px; padding: 6px 12px; min-height: 32px; text-transform: none; letter-spacing: normal; font-weight: 400; color: var(--fg); }
