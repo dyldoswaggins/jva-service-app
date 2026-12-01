@@ -17,7 +17,7 @@ export async function makeEngravingForm({ job, client, engraving, staffName, dat
   const ref = String(job.watch_ref || '').trim().toUpperCase()
   t('J. Vair Anderson', 345, 674); t(job.edge_no, 345, 646); t(client?.name || '', 345, 618)
   t(job.serial, 140, 548); t(ref ? (ref.startsWith('M') ? ref : 'M' + ref) : '', 375, 548)
-  t(job.watch_name, 150, 520); t(job.dial, 150, 493); t([job.bracelet_ref, job.bracelet].filter(Boolean).join(' '), 150, 466)
+  t(job.watch_name, 150, 520); t([job.dial_ref, job.dial].filter(Boolean).join(' '), 150, 493); t([job.bracelet_ref, job.bracelet].filter(Boolean).join(' '), 150, 466)
   // Engraving text (left column, under ENGRAVING INSTRUCTIONS), wrapped
   let y = 396
   const lines = String(engraving.text || '').split(/\n/)

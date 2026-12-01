@@ -96,7 +96,11 @@ export const watchLine = j => {
 // 3. Bracelet reference + description: "20-93150-20 Rolex Oyster Fliplock Steel"
 export const braceletLine = j => [j.bracelet_ref, j.bracelet].filter(Boolean).join(' ')
 // 4. Dial description: "Dial 16610 black markers w lgn"
-export const dialLine = j => { const d = String(j.dial || '').trim(); return d && !/^dial\b/i.test(d) ? 'Dial ' + d : d }
+// Dial ref # first, then the description, on every form (Richard, 2026-12-01): "<dial ref> Dial Steel w/Pink Roman"
+export const dialLine = j => {
+  const d0 = String(j.dial || '').trim(), d = d0 && !/^dial\b/i.test(d0) ? 'Dial ' + d0 : d0
+  return [String(j.dial_ref || '').trim(), d].filter(Boolean).join(' ')
+}
 // Rolex standard service lead times on documents
 export const LEAD_TIMES = [10, 15, 20] // business days
 export const weeksUntil = iso => (iso ? Math.max(1, Math.round((new Date(iso + 'T12:00:00') - new Date()) / (7 * 864e5))) : null)
