@@ -83,7 +83,7 @@ function withOptions(d, lines) {
 }
 
 // SAV confirmation: p1 requests, analysis, Accepted Works + totals; p2 Service Lead Time, Notes; legal notices.
-// Rolex also asks for the delivery mode and the declined optional work: given on page 2 when there is any.
+// Rolex also asks for the declined optional work: given on page 2 when there is any. Delivery mode removed (Richard, 2026-12-01).
 export async function buildConfirmation({ job, client, allParts, notes, weeks, date }) {
   const { accepted, declined, refused } = decidedLines(job, allParts)
   return buildDocument({
@@ -98,7 +98,6 @@ export async function buildConfirmation({ job, client, allParts, notes, weeks, d
       d.newPage()
       d.gap(4)
       d.rich([['Service Lead Time: ', true], [job.lead_time || cap(deliveryText(job, weeks))]])
-      d.rich([['Delivery mode: ', true], [client?.delivery || 'Pick up in store']])
       d.gap(4)
       if (declined.length) {
         d.section('Option(s) (DECLINED)', { rightHeading: 'MSRP CAD (TAX EXCL.)' })
