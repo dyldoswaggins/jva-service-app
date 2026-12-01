@@ -186,15 +186,14 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
   // Every part on the job, one row each (Richard, 2026-11-28): the CTR kit lines first, then the parts the watchmaker added
   const KINDS = { ctr_kit: 'CTR kit', in_ctr: 'In CTR', upgrade: 'Upgrade', billable: 'Billable' }
   const all = (job.job_parts || []).filter(x => x.state === 'active').sort((p, q) => (p.kind === 'ctr_kit' ? 0 : 1) - (q.kind === 'ctr_kit' ? 0 : 1))
-  // Columns (Richard, 2026-12-01): #, Rolex part #, Qty, Remarks (part name · type), Requests (what is asked for the part), MRWS
+  // Columns (Richard, 2026-12-01): #, Rolex part #, Qty, Remarks (everything), Requests (left blank, Richard), MRWS
   const partRows = all.map((l, i) => ({ cells: [{ text: String(i + 1) }, { text: l.rmc }, { text: String(l.qty) },
-    { text: [partNames.get(l.part_id), KINDS[l.kind]].filter(Boolean).join(' · ') },
-    { text: [l.kind === 'billable' ? [l.component, l.condition_term, l.required === 'optional' ? 'Optional' : 'Required'].filter(Boolean).join(' ') : null, l.reason, l.short_qty ? `${l.short_qty} short · order` : null].filter(Boolean).join(' · ') },
+    { text: [partNames.get(l.part_id), KINDS[l.kind], l.kind === 'billable' ? [l.component, l.condition_term, l.required === 'optional' ? 'Optional' : 'Required'].filter(Boolean).join(' ') : null, l.reason, l.short_qty ? `${l.short_qty} short · order` : null].filter(Boolean).join(' · ') }, { text: '' },
     { text: '', box: false }] }))
   // Parts not in the list, requested by the watchmaker (migration 045)
   for (const r of (job.job_part_requests || []).filter(x => x.state !== 'cancelled'))
-    partRows.push({ cells: [{ text: String(partRows.length + 1) }, { text: r.rmc }, { text: String(r.qty) }, { text: r.name || '' },
-      { text: r.received_at ? 'Not in parts list · received' : 'Not in parts list: to order' }, { text: '', box: false }] })
+    partRows.push({ cells: [{ text: String(partRows.length + 1) }, { text: r.rmc }, { text: String(r.qty) }, { text: [r.name, r.received_at ? 'Not in parts list · received' : 'Not in parts list: to order'].filter(Boolean).join(' · ') },
+      { text: '' }, { text: '', box: false }] })
   section('Parts'); y += 11.3
   const pcols = [{ x: 33.7, label: '#' }, { x: 58.7, label: 'Rolex part #' }, { x: 168.7, label: 'Qty.' }, { x: 203.7, label: 'Remarks' }, { x: 368.7, label: 'Requests' }, { x: 528.2, label: 'MRWS' }]
   y = table(pcols, 578.2, partRows.length ? partRows : [{ cells: pcols.map(() => ({ text: '' })) }])
