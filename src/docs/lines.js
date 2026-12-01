@@ -7,16 +7,26 @@ const lc = s => String(s || '').toLowerCase()
 export const tc = s => String(s || '').replace(/\S+/g, (w, i) => (i && /^(and|or|of|the|a|an|to|in|on|with|for)$/i.test(w) ? w.toLowerCase() : /^[a-z]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w))
 
 export function documentLines(job, allParts) {
-  const necessary = [], optional = []
+  const necessary = [], optional = [], removed = []
+  // Service Manager overrides (Richard, 2026-12-01, migration 050): delete a line from the estimate, or move it between
+  // Necessary works and Options. Parts stay on the job (stock unchanged). Extra lines carry their own kind and are deleted outright.
+  const ov = job.line_overrides || {}
+  const place = (line, kind) => {
+    const o = ov[line.key] || {}
+    if (o.hidden) return removed.push({ ...line, defaultKind: kind })
+    if (o.kind && o.kind !== kind) { line.moved = true; kind = o.kind }
+    if (o.decision && !line.decision) line.decision = o.decision
+    ;(kind === 'optional' ? optional : necessary).push(line)
+  }
   const rolex = job.estimate_source === 'rolex' // converted from Rolex Toronto's estimate: only those lines
   if (!rolex) {
   // Vintage: the analysis fee is charged whatever the client decides on the Rolex estimate
   // (no line on a service-warranty-only Vintage repair: vintage_fee 0, Richard 2026-11-27)
-  if (job.classification === 'Vintage' && Number(job.vintage_fee ?? NaN) !== 0) necessary.push({ key: 'vintage_fee', label: 'Rolex Vintage Analysis Fee', price: job.vintage_fee ?? null, source: 'vintage' })
+  if (job.classification === 'Vintage' && Number(job.vintage_fee ?? NaN) !== 0) place({ key: 'vintage_fee', label: 'Rolex Vintage Analysis Fee', price: job.vintage_fee ?? null, source: 'vintage' }, 'necessary')
   if (job.service_type === 'CTR') {
-    necessary.push({ key: 'ctr', label: 'Complete Overhaul', price: job.ctr_price ?? null, subs: ['Clean Case and Bracelet', ...(job.polish && !(Number(job.polish_price) > 0) ? ['Refinish Case and Bracelet'] : [])], source: 'ctr' })
+    place({ key: 'ctr', label: 'Complete Overhaul', price: job.ctr_price ?? null, subs: ['Clean Case and Bracelet', ...(job.polish && !(Number(job.polish_price) > 0) ? ['Refinish Case and Bracelet'] : [])], source: 'ctr' }, 'necessary')
   }
-  if (job.polish && (Number(job.polish_price) > 0 || job.service_type !== 'CTR')) necessary.push({ key: 'polish', label: 'Refinish Case and Bracelet', price: job.polish_price ?? null, source: 'polish' })
+  if (job.polish && (Number(job.polish_price) > 0 || job.service_type !== 'CTR')) place({ key: 'polish', label: 'Refinish Case and Bracelet', price: job.polish_price ?? null, source: 'polish' }, 'necessary')
   for (const l of job.job_parts || []) {
     if (l.kind !== 'billable') continue
     if (l.state !== 'active' && l.decision !== 'declined') continue      // removed before the client saw it
@@ -28,17 +38,17 @@ export function documentLines(job, allParts) {
       price: l.retail != null ? Math.round(l.retail * l.qty * 100) / 100 : null,
       retailUnit: l.retail, qty: l.qty,
     }
-    ;(l.required === 'optional' ? optional : necessary).push(line)
+    place(line, l.required === 'optional' ? 'optional' : 'necessary')
   }
   }
   for (const x of job.extra_lines || []) {
     if (rolex !== (x.source === 'rolex')) continue
     const line = { key: 'extra:' + x.id, id: x.id, source: 'extra', label: tc(x.label) + (x.footnote ? ' (1)' : ''), price: x.price ?? null,
       subs: x.subs || (x.details ? [x.details] : []), parts: x.parts || [], decision: x.decision || null, included: !!x.included, rolex: x.source === 'rolex',
-      component: x.component || null, term: x.term || null }
+      component: x.component || null, term: x.term || null, moved: !!x.moved }
     ;(x.kind === 'optional' ? optional : necessary).push(line)
   }
-  return { necessary, optional }
+  return { necessary, optional, removed }
 }
 
 // Reasons given for separately charged (billable) parts (Dylan, 2026-11-12): printed under "Watch analysis" after the conditions
@@ -59,7 +69,7 @@ export function analysisText(job, conditionText) {
 export const findings = job => (job.job_conditions || []).filter(c => c.state === 'confirmed')
 export const isBacked = (job, component, term) =>
   !!component && !!term && findings(job).some(c => lc(c.component) === lc(component) && lc(c.term) === lc(term))
-export const unbackedOptional = (job, allParts) => documentLines(job, allParts).optional.filter(l => !l.decision && !l.rolex && !isBacked(job, l.component, l.term))
+export const unbackedOptional = (job, allParts) => documentLines(job, allParts).optional.filter(l => !l.decision && !l.rolex && !l.moved && !isBacked(job, l.component, l.term))
 
 export const sumLines = lines => Math.round(lines.reduce((s, l) => s + (Number(l.price) || 0), 0) * 100) / 100
 export const unpriced = lines => lines.filter(l => l.price == null && !l.included)

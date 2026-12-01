@@ -28,7 +28,7 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   const [reqOther, setReqOther] = useState('')
   const [notes, setNotes] = useState(job.estimate_notes ?? autoNotes(job, allParts))
   const [delAsk, setDelAsk] = useState(false)
-  const { necessary, optional } = useMemo(() => documentLines(job, allParts), [job, allParts])
+  const { necessary, optional, removed } = useMemo(() => documentLines(job, allParts), [job, allParts])
   const ok = Object.fromEntries(optional.map(l => [l.key, job.estimate_decision ? l.decision === 'accepted' : !!ticks[l.key]]))
   const setOk = o => setTicks(o)
   const [asking, setAsking] = useState(null) // 'accept' | 'refuse': waiting for "Record decision"
@@ -65,6 +65,15 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   const setRolex = (l, v) => { const n = num(v); if ((rolexPrices[l.key] ?? null) === n) return; run(() => api.updateJob(job.id, { rolex_prices: { ...rolexPrices, [l.key]: n } })) }
   const setDetail = (l, v) => { const x = extras.find(y => y.id === l.id); if (!x || (x.details || '') === v) return; run(() => api.updateJob(job.id, { extra_lines: extras.map(y => (y.id === l.id ? { ...y, details: v || null } : y)) })) }
   const removeLine = l => run(() => api.updateJob(job.id, { extra_lines: extras.filter(x => x.id !== l.id) }), `${l.label} removed`)
+  // Service Manager overrides (Richard, 2026-12-01, migration 050): delete any line or move it between Necessary works and
+  // Options, even the watchmaker's. Part lines leave the estimate only; the part stays on the job.
+  const ov = job.line_overrides || {}
+  const setOv = (key, v) => { const next = { ...ov }; if (v) next[key] = v; else delete next[key]; return api.updateJob(job.id, { line_overrides: next }) }
+  const deleteLine = l => l.source === 'extra' ? removeLine(l) : run(() => setOv(l.key, { hidden: true }), `${l.label} removed from the estimate`)
+  const putBack = l => run(() => setOv(l.key, null), `${l.label} put back`)
+  const moveLine = (l, kind) => run(() => l.source === 'extra'
+    ? api.updateJob(job.id, { extra_lines: extras.map(x => (x.id === l.id ? { ...x, kind, moved: true } : x)) })
+    : setOv(l.key, { kind }), `${l.label} moved to ${kind === 'optional' ? 'Options' : 'Necessary works'}`)
   const findings = (job.job_conditions || []).filter(c => c.state === 'confirmed')
   const addLine = () => {
     const a = adding, label = a.service.trim()
@@ -96,13 +105,23 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
                   : <span className="det">{[...(l.subs || []), ...(l.parts || [])].join('. ')}</span>}
                 <input type="number" step="0.01" min="0" aria-label="Client price" key={`p:${l.key}:${l.price ?? ''}`} defaultValue={l.price ?? ''} onBlur={e => setPrice(l, e.target.value)} />
                 <input type="number" step="0.01" min="0" aria-label="Rolex price" key={`r:${l.key}:${rolexPrices[l.key] ?? ''}`} defaultValue={rolexPrices[l.key] ?? ''} onBlur={e => setRolex(l, e.target.value)} />
-                {ex ? <button type="button" className="x" aria-label={`Remove ${l.label}`} onClick={() => removeLine(l)}>×</button>
-                  : <span className="msg" title={l.source === 'part' ? 'Part line: change it in Parts' : 'Set at intake'}>{l.source === 'part' ? 'part' : ''}</span>}
+                {l.rolex ? <span /> : (
+                  <span className="ctl">
+                    {!job.estimate_decision && <button type="button" className="btn small" onClick={() => moveLine(l, isOpt ? 'necessary' : 'optional')}>{isOpt ? '↑ Necessary' : '↓ Option'}</button>}
+                    {!job.estimate_decision && <button type="button" className="x" aria-label={`Delete ${l.label}`} title="Delete from the estimate" onClick={() => deleteLine(l)}>×</button>}
+                  </span>
+                )}
               </div>
             )
           })}
           {!lines.length && <p className="msg">{isOpt ? 'There are no optional services recommended at this time.' : 'No services yet.'}</p>}
         </div>
+        {!isOpt && removed.length > 0 && (
+          <div className="sav-removed">
+            <span className="lbl">Removed from the estimate</span>
+            {removed.map(l => <span key={l.key} className="chip">{l.label}{l.parts?.length ? ` · ${l.parts.join(', ')}` : ''}{!job.estimate_decision && <button type="button" className="linkbtn" onClick={() => putBack(l)}>Put back</button>}</span>)}
+          </div>
+        )}
         {add ? (
           <div className={`li adding${isOpt ? ' opt' : ''}`}>
             {isOpt && <span />}
@@ -154,6 +173,10 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
       accepted: [...necessary, ...acc].filter(l => l.source === 'part' && !refused).map(l => l.id),
       declined: [...decl, ...(refused ? necessary : [])].filter(l => l.source === 'part').map(l => l.id),
       extra: extras.map(x => ({ ...x, decision: x.kind === 'optional' ? (acc.some(l => l.id === x.id) ? 'accepted' : 'declined') : (refused ? 'declined' : 'accepted') })),
+    }).then(() => {
+      // Lines the Service Manager moved to Options that aren't parts or extra lines keep their decision here
+      const own = optional.filter(l => ['ctr', 'polish', 'vintage'].includes(l.source))
+      if (own.length) return api.updateJob(job.id, { line_overrides: { ...ov, ...Object.fromEntries(own.map(l => [l.key, { ...(ov[l.key] || {}), decision: acc.includes(l) ? 'accepted' : 'declined' }])) } })
     }), refused ? 'Estimate refused' : 'Estimate accepted')
   }
 

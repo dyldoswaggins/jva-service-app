@@ -683,3 +683,12 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .otherfind input { width: min(260px, 100%); }
 .otherterm { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; }
 .otherterm input { width: 180px; }
+/* SAV estimate lines: Service Manager move / delete (Richard, 2026-12-01) */
+.sav .li { grid-template-columns: minmax(120px, 1.1fr) minmax(130px, 1.6fr) 90px 90px 118px; }
+.sav .li.opt { grid-template-columns: 28px minmax(110px, 1.1fr) minmax(120px, 1.6fr) 90px 90px 118px; }
+.sav .li .ctl { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.sav .li .ctl .btn.small { min-height: 32px; padding: 4px 7px; font-size: 12.5px; white-space: nowrap; }
+.sav-removed { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; }
+.sav-removed .lbl { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.sav-removed .chip { display: inline-flex; gap: 8px; align-items: center; }
+@media (max-width: 760px) { .sav .li, .sav .li.opt { grid-template-columns: 1fr 1fr; } }
