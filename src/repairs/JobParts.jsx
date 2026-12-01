@@ -153,7 +153,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
     <section className="panel">
       <div className="actions">
         <h3 className="grow">Parts</h3>
-        {can.bench && <button type="button" className="btn solid" onClick={() => setTab(tab ? null : (job.service_type === 'CTR' && kit.length ? 'in_ctr' : 'search'))}>{tab ? 'Close' : '+ Add'}</button>}
+        {(can.bench || can.edit) && <button type="button" className="btn solid" onClick={() => setTab(tab ? null : (job.service_type === 'CTR' && kit.length ? 'in_ctr' : 'search'))}>{tab ? 'Close' : '+ Add parts'}</button>}
       </div>
       {msg && <p className="msg warn">{msg}</p>}
 
