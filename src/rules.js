@@ -109,7 +109,10 @@ export const conditionText = list => {
     const g = by.get(x.component) || { terms: [], notes: new Set() }
     g.terms.push(String(x.term).toLowerCase()); if (x.note) g.notes.add(x.note); by.set(x.component, g)
   }
-  return [...by].map(([c, g]) => `${c} ${g.terms.join(', ')}${g.notes.size ? ` (${[...g.notes].join('; ')})` : ''}`).join(', ')
+  // Sentence case (Richard, 2026-12-01): only the first word keeps its capital ("Case scratched, bezel worn, train wheel bridge
+  // scratched"); words in capitals (e.g. GMT) stay as they are
+  const low = s => String(s).replace(/\b([A-Z])([a-z'’]*)\b/g, (_, a, b) => a.toLowerCase() + b)
+  return [...by].map(([c, g], i) => `${i ? low(c) : c} ${g.terms.join(', ')}${g.notes.size ? ` (${[...g.notes].join('; ')})` : ''}`).join(', ')
 }
 // Prompts the watchmaker must answer before the estimate goes out
 // (+1 until the WSR serial number check is done — Rolex: before any intervention / the estimate)
