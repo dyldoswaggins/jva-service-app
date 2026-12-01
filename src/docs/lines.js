@@ -78,7 +78,8 @@ export const unpriced = lines => lines.filter(l => l.price == null && !l.include
 
 // Accepted / declined after the client's decision
 export function decidedLines(job, allParts) {
-  const { necessary, optional } = documentLines(job, allParts)
+  const { necessary, optional: opt0 } = documentLines(job, allParts)
+  const optional = opt0.map(l => ({ ...l, isOption: true })) // accepted options print under an "Options" heading (Richard, 2026-12-01)
   const refused = job.estimate_decision === 'refused'
   // Before "Record decision": the ticked (OK) options count as accepted, the others as declined
   if (!job.estimate_decision) return { accepted: [...necessary, ...optional.filter(l => l.ok)], declined: optional.filter(l => !l.ok), refused: false }

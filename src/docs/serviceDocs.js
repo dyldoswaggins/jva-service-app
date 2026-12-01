@@ -74,6 +74,14 @@ export async function buildEstimate({ job, client, allParts, notes, weeks, date 
   })
 }
 
+// Necessary lines, then the accepted options under a bold "Options" heading (Richard, 2026-12-01); shipping stays last
+function withOptions(d, lines) {
+  const opts = lines.filter(l => l.isOption)
+  lines.filter(l => !l.isOption && l.key !== 'shipping').forEach(l => item(d, l, { gap: 3 }))
+  if (opts.length) { d.gap(6); d.para('Options', { font: d.fonts.bold }); opts.forEach(l => item(d, l, { gap: 3 })) }
+  lines.filter(l => l.key === 'shipping').forEach(l => item(d, l, { gap: 3 }))
+}
+
 // SAV confirmation: p1 requests, analysis, Accepted Works + totals; p2 Service Lead Time, Notes; legal notices.
 // Rolex also asks for the delivery mode and the declined optional work: given on page 2 when there is any.
 export async function buildConfirmation({ job, client, allParts, notes, weeks, date }) {
@@ -85,7 +93,7 @@ export async function buildConfirmation({ job, client, allParts, notes, weeks, d
       d.section('Watch Analysis'); d.para(analysisOf(job)); d.gap(14)
       d.section('Accepted Works', { rightHeading: 'MSRP CAD (TAX EXCL.)' })
       if (refused) d.para('The client refused the estimate.')
-      accepted.forEach(l => item(d, l, { gap: 3 }))
+      withOptions(d, accepted)
       d.gap(30); d.totals(sumLines(accepted))
       d.newPage()
       d.gap(4)
@@ -110,7 +118,7 @@ export async function buildInvoice({ job, client, allParts, date }) {
     title: 'Invoice', legal: false, variant: 'savInvoice', ...common(job, client, 'invoice', date),
     body: d => {
       d.section('Services Provided', { rightHeading: 'MSRP CAD (TAX EXCL.)' })
-      lines.forEach(l => item(d, l, { gap: 3 }))
+      withOptions(d, lines)
       d.gap(50); d.totals(sumLines(lines))
     },
   })
