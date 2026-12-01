@@ -17,6 +17,9 @@ export function documentLines(job, allParts) {
     if (o.hidden) return removed.push({ ...line, defaultKind: kind })
     if (o.kind && o.kind !== kind) { line.moved = true; kind = o.kind }
     if (o.decision && !line.decision) line.decision = o.decision
+    // Renamed part / detail (Richard, 2026-12-01): only the wording on the sheet and documents; the part stays on the job
+    line.autoDetail = [...(line.subs || []), ...(line.parts || [])].join('. ')
+    if (o.detail != null) { line.subs = o.detail ? [o.detail] : []; line.parts = []; line.detailEdited = true }
     ;(kind === 'optional' ? optional : necessary).push(line)
   }
   const rolex = job.estimate_source === 'rolex' // converted from Rolex Toronto's estimate: only those lines

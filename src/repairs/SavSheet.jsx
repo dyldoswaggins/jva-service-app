@@ -75,6 +75,15 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   const ov = job.line_overrides || {}
   const setOv = (key, v) => { const next = { ...ov }; if (v) next[key] = v; else delete next[key]; return api.updateJob(job.id, { line_overrides: next }) }
   const deleteLine = l => l.source === 'extra' ? removeLine(l) : run(() => setOv(l.key, { hidden: true }), `${l.label} removed from the estimate`)
+  // Rename the part / detail of a watchmaker / intake line: wording only, the part stays on the job (Richard, 2026-12-01).
+  // Typing the original wording back, or clearing the box, returns to the original.
+  const renameDetail = (l, v) => {
+    const cur = [...(l.subs || []), ...(l.parts || [])].join('. ')
+    if (v === cur) return
+    const o = { ...(ov[l.key] || {}) }
+    if (!v || v === l.autoDetail) delete o.detail; else o.detail = v
+    run(() => setOv(l.key, Object.keys(o).length ? o : null), v && v !== l.autoDetail ? 'Detail renamed' : 'Original detail back')
+  }
   const putBack = l => run(() => setOv(l.key, null), `${l.label} put back`)
   const moveLine = (l, kind) => run(() => setOv(l.key, { ...(ov[l.key] || {}), kind, ok: undefined }), `${l.label} moved to ${kind === 'optional' ? 'Options' : 'Necessary works'}`)
   const findings = (job.job_conditions || []).filter(c => c.state === 'confirmed')
@@ -105,7 +114,10 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
                   onChange={e => setOk({ ...ok, [l.key]: e.target.checked })} /></span>}
                 <span className="svc">{l.label}</span>
                 {ex ? <input key={`d:${l.key}:${l.subs?.join() || ''}`} defaultValue={(l.subs || []).join('. ')} placeholder="Optional detail" aria-label="Part or detail" onBlur={e => setDetail(l, e.target.value.trim())} />
-                  : <span className="det">{[...(l.subs || []), ...(l.parts || [])].join('. ')}</span>}
+                  : l.rolex ? <span className="det">{[...(l.subs || []), ...(l.parts || [])].join('. ')}</span>
+                  : <input key={`d:${l.key}:${[...(l.subs || []), ...(l.parts || [])].join()}`} className={l.detailEdited ? 'renamed' : ''} defaultValue={[...(l.subs || []), ...(l.parts || [])].join('. ')}
+                      placeholder={l.autoDetail || 'Optional detail'} aria-label="Part or detail" title={l.detailEdited ? `Renamed. Original: ${l.autoDetail || '(none)'}. Clear the box to go back.` : 'Rename the part / detail on the estimate (the part stays on the job)'}
+                      onBlur={e => renameDetail(l, e.target.value.trim())} />}
                 <input type="number" step="0.01" min="0" aria-label="Client price" key={`p:${l.key}:${l.price ?? ''}`} defaultValue={l.price ?? ''} onBlur={e => setPrice(l, e.target.value)} />
                 <input type="number" step="0.01" min="0" aria-label="Rolex price" key={`r:${l.key}:${rolexPrices[l.key] ?? ''}`} defaultValue={rolexPrices[l.key] ?? ''} onBlur={e => setRolex(l, e.target.value)} />
                 {l.rolex ? <span /> : (
