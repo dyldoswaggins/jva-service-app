@@ -61,11 +61,11 @@ export function partReasons(job, conditionsText = '') {
     .map(l => l.reason.trim().replace(/[.\s]+$/, '')).filter(r => { const k = r.toLowerCase(); if (seen.has(k) || have.includes(k)) return false; seen.add(k); return true })
     .map(r => r[0].toUpperCase() + r.slice(1))
 }
-// Watch analysis as printed: confirmed conditions, then the reasons for added parts
+// Watch analysis as printed: the confirmed conditions only, as on the job sheet (Richard, 2026-12-01: the reasons for added
+// parts are no longer printed after them; replaces Dylan's 2026-11-12 rule)
 export function analysisText(job, conditionText) {
   const cond = conditionText((job.job_conditions || []).filter(c => c.state === 'confirmed'))
-  const reasons = partReasons(job, cond)
-  return [cond, ...reasons].filter(Boolean).join('. ') + ((cond || reasons.length) ? '.' : '')
+  return cond ? cond + '.' : ''
 }
 
 // Automatic wording for Customer Requests and Watch Analysis on the documents (the job sheet shows it, editable)
