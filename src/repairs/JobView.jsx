@@ -42,6 +42,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   const [declining, setDeclining] = useState(null) // request id being declined
   const [reason, setReason] = useState('')
   const [addComp, setAddComp] = useState(null)
+  const [other, setOther] = useState({ item: '', term: '' }) // Watch analysis "Other" (Richard, 2026-12-01)
   const wmNames = useWatchmakers()
 
   const load = () => api.loadJob(id).then(setJob).catch(e => setMsg(e.message))
@@ -186,14 +187,27 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
       {canBench && (
         <>
           <div className="chips small">
-            {CONDITIONS.map(({ c }) => <button key={c} type="button" className="chip" aria-pressed={addComp === c} onClick={() => setAddComp(addComp === c ? null : c)}>{c}</button>)}
+            {CONDITIONS.map(({ c }) => <button key={c} type="button" className="chip" aria-pressed={addComp === c} onClick={() => { setAddComp(addComp === c ? null : c); setOther({ item: '', term: '' }) }}>{c}</button>)}
+            <button type="button" className="chip" aria-pressed={addComp === '__other'} onClick={() => { setAddComp(addComp === '__other' ? null : '__other'); setOther({ item: '', term: '' }) }}>Other</button>
           </div>
-          {addComp && (
+          {addComp === '__other' && (
+            <form className="actions otherfind" onSubmit={e => { e.preventDefault(); const it = other.item.trim(), t = other.term.trim(); if (!it || !t) return; addFound(it, t); setOther({ item: '', term: '' }) }}>
+              <span className="msg">Other:</span>
+              <input value={other.item} onChange={e => setOther({ ...other, item: e.target.value })} placeholder="Part of the watch (e.g. Rotor, Strap)" aria-label="Part of the watch" />
+              <input value={other.term} onChange={e => setOther({ ...other, term: e.target.value })} placeholder="Condition (e.g. Loose, Corroded)" aria-label="Condition" />
+              <button type="submit" className="btn solid" disabled={!other.item.trim() || !other.term.trim()}>Add</button>
+            </form>
+          )}
+          {addComp && addComp !== '__other' && (
             <div className="chips">
               <span className="msg">Add for {addComp}:</span>
               {termsFor(addComp).map(t => (
                 <button key={t} type="button" className="chip" disabled={current.some(x => x.component === addComp && x.term === t)} onClick={() => addFound(addComp, t)}>{t}</button>
               ))}
+              <form className="otherterm" onSubmit={e => { e.preventDefault(); const t = other.term.trim(); if (!t) return; addFound(addComp, t); setOther({ item: '', term: '' }) }}>
+                <input value={other.term} onChange={e => setOther({ ...other, term: e.target.value })} placeholder="Other condition" aria-label={'Other condition for ' + addComp} />
+                <button type="submit" className="btn" disabled={!other.term.trim()}>Add</button>
+              </form>
             </div>
           )}
         </>

@@ -678,3 +678,8 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .inv-search { width: min(360px, 100%); }
 .inv-wm { border: 1px solid var(--line); border-top: 4px solid var(--wm); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
 .inv-wm > h3 { margin: 0 0 6px; color: var(--wm); font-size: 17px; display: flex; gap: 8px; align-items: baseline; }
+/* Watch analysis "Other" (Richard, 2026-12-01) */
+.otherfind { flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.otherfind input { width: min(260px, 100%); }
+.otherterm { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; }
+.otherterm input { width: 180px; }

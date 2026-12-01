@@ -176,7 +176,11 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
     CONDITIONS.map(({ c }) => {
       const mine = confirmed.filter(x => x.component === c)
       return { cells: [{ text: c, font: bold, color: mine.length ? INK : DIM }, { text: mine.map(x => x.term).join(', ') }], note: mine.map(x => x.note).filter(Boolean).join(' ') }
-    }))
+    }).concat([...new Set(confirmed.map(x => x.component).filter(c => !CONDITIONS.some(k => k.c === c)))].map(c => {
+      // Items typed with "Other" in Watch analysis (Richard, 2026-12-01)
+      const mine = confirmed.filter(x => x.component === c)
+      return { cells: [{ text: c, font: bold, color: INK }, { text: mine.map(x => x.term).join(', ') }], note: mine.map(x => x.note).filter(Boolean).join(' ') }
+    })))
 
   // ---- Parts ----
   // Every part on the job, one row each (Richard, 2026-11-28): the CTR kit lines first, then the parts the watchmaker added
