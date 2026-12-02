@@ -21,13 +21,17 @@ import { DeleteIntake, SendAssessment, ServiceDone } from './Handoff.jsx'
 import { RCL, useWatchmakers } from '../watchmakers.js'
 
 // Print a PDF straight from the page (hidden frame); iPad/Safari falls back to opening it to print or share
-function printPdf(blob) {
+// name: suggested file name for "Save as PDF" (the page title is set to it while the print dialog is open)
+function printPdf(blob, name) {
   const url = URL.createObjectURL(blob)
+  const title = document.title
   if (/iPad|iPhone|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) return window.open(url, '_blank')
+  if (name) document.title = name.replace(/\.pdf$/, '')
+  const restore = () => { document.title = title }
   const f = document.createElement('iframe')
   f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'
   f.src = url
-  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print() } catch { window.open(url, '_blank') } setTimeout(() => f.remove(), 60000) }
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print() } catch { window.open(url, '_blank') } setTimeout(() => { f.remove(); restore() }, 60000); window.addEventListener('focus', restore, { once: true }) }
   document.body.appendChild(f)
 }
 

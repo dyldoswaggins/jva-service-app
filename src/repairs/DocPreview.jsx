@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { buildConfirmation, buildEstimate, buildInvoice, docFileName } from '../docs/serviceDocs.js'
+import { buildConfirmation, buildEstimate, buildInvoice, exportFileName } from '../docs/serviceDocs.js'
 import { autoNotes } from '../docs/lines.js'
 import { weeksUntil } from '../rules.js'
 
@@ -9,6 +9,7 @@ const BUILD = { estimate: buildEstimate, confirmation: buildConfirmation, invoic
 // The SAV page's Estimate / Confirmation / Invoice tabs: the document as it prints, page by page, from what's on the job now
 // (Richard, 2026-11-26). "Print / Save as PDF" prints this copy; filing it on the job is done with the buttons below it.
 export default function DocPreview({ kind, job, allParts, printPdf }) {
+  const fileName = exportFileName(job, kind, one(job.job_clients)?.name)
   const [blob, setBlob] = useState(null)
   const [err, setErr] = useState('')
   const box = useRef(null)
@@ -19,7 +20,7 @@ export default function DocPreview({ kind, job, allParts, printPdf }) {
     const weeks = (job.estimate_source === 'rolex' && job.rolex_estimate?.weeks) || weeksUntil(job.eta_override || job.eta_quoted)
     const notes = job.estimate_notes ?? autoNotes(job, allParts)
     setErr('')
-    BUILD[kind]({ job, client, allParts, notes, weeks }).then(b => { if (!stop) setBlob(b) }).catch(e => !stop && setErr(e.message))
+    BUILD[kind]({ job, client, allParts, notes, weeks, pdfTitle: exportFileName(job, kind, client.name).replace(/\.pdf$/, '') }).then(b => { if (!stop) setBlob(b) }).catch(e => !stop && setErr(e.message))
     return () => { stop = true }
   }, [kind, job, allParts])
 
@@ -51,8 +52,8 @@ export default function DocPreview({ kind, job, allParts, printPdf }) {
   return (
     <section className="docview">
       <div className="docbar">
-        <button type="button" className="btn solid" disabled={!blob} onClick={() => printPdf(blob)}>Print / Save as PDF</button>
-        <button type="button" className="btn" disabled={!blob} onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = docFileName(job, kind); a.click() }}>Download</button>
+        <button type="button" className="btn solid" disabled={!blob} onClick={() => printPdf(blob, fileName)}>Print / Save as PDF</button>
+        <button type="button" className="btn" disabled={!blob} onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click() }}>Download</button>
         <span className="msg">Choose "Save as PDF" in the print dialog to email it. Filing it on the job: below the pages.</span>
       </div>
       {err && <p className="msg warn">{err}</p>}

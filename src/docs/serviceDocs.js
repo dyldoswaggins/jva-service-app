@@ -31,9 +31,9 @@ const common = (job, client, kind, date) => ({ job, client, bill: savBill(client
 
 // SAV estimate: p1 requests, analysis, Necessary Works + totals; p2 Option(s) + totals, Notes; p3 Client's Decision; legal notices.
 // Fill-in spots (blob.fields) for online signing: decision:necessary, decision:<key>, refuse, remarks, undersigned, date, signature.
-export async function buildEstimate({ job, client, allParts, notes, weeks, date }) {
+export async function buildEstimate({ job, client, allParts, notes, weeks, date, pdfTitle }) {
   const { necessary, optional } = documentLines(job, allParts)
-  return buildDocument({
+  return buildDocument({ pdfTitle,
     title: 'Estimate', variant: 'receipt', ...common(job, client, 'estimate', date),
     body: d => {
       d.section('Customer Requests'); d.para(requestsOf(job)); d.gap(2)
@@ -80,9 +80,9 @@ function withOptions(d, lines) {
 
 // SAV confirmation: p1 requests, analysis, Accepted Works + totals; p2 Service Lead Time, Notes; legal notices.
 // Rolex also asks for the declined optional work: given on page 2 when there is any. Delivery mode removed (Richard, 2026-12-01).
-export async function buildConfirmation({ job, client, allParts, notes, weeks, date }) {
+export async function buildConfirmation({ job, client, allParts, notes, weeks, date, pdfTitle }) {
   const { accepted, declined, refused } = decidedLines(job, allParts)
-  return buildDocument({
+  return buildDocument({ pdfTitle,
     title: 'Confirmation', variant: 'receipt', ...common(job, client, 'confirmation', date),
     body: d => {
       d.section('Customer Requests'); d.para(requestsOf(job)); d.gap(2)
@@ -106,10 +106,10 @@ export async function buildConfirmation({ job, client, allParts, notes, weeks, d
 }
 
 // SAV invoice: one page, Services Provided + totals (+ shipping charged to the client), no legal notices.
-export async function buildInvoice({ job, client, allParts, date }) {
+export async function buildInvoice({ job, client, allParts, date, pdfTitle }) {
   const { accepted } = decidedLines(job, allParts)
   const lines = [...accepted, ...(Number(job.inv_shipping) ? [{ key: 'shipping', label: 'Shipping', price: Number(job.inv_shipping) }] : [])]
-  return buildDocument({
+  return buildDocument({ pdfTitle,
     title: 'Invoice', legal: false, variant: 'savInvoice', ...common(job, client, 'invoice', date),
     body: d => {
       d.section('Services Provided', { rightHeading: 'MSRP CAD (TAX EXCL.)' })
@@ -120,3 +120,10 @@ export async function buildInvoice({ job, client, allParts, date }) {
 }
 
 export const docFileName = (job, kind) => `JVA-${job.edge_no}-${kind[0].toUpperCase()}${kind.slice(1)}.pdf`
+// Exported copies (Download, Print / Save as PDF) carry Our Ref # and the client's name (Richard, 2026-12-02):
+// "125929-001 J. Vair Jewellers - Estimate.pdf". Copies filed in the app keep docFileName (no client details).
+export const exportFileName = (job, kind, clientName) => {
+  const name = String(clientName || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const k = kind[0].toUpperCase() + kind.slice(1)
+  return `${job.edge_no}${name ? ' ' + name : ''} - ${k}.pdf`
+}
