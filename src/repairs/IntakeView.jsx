@@ -185,7 +185,6 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
     !job.bracelet.trim() && 'Bracelet Description',
     !job.dial.trim() && 'Dial Description',
     isCTR && !tier && 'complete service offer',
-    job.service_type === 'Warranty' && !job.purchase_date && 'date of purchase (warranty card)',
     polish && !vintage && !family && 'polishing line',
     engraving && !engr.text.trim() && 'engraving text',
     engraving && !engr.font && 'engraving font',
@@ -253,6 +252,7 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
       ctr_tier: isCTR ? tier : null, ctr_price: ctrPrice ?? null, polish, polish_family: polish && !vintage ? family : null,
       polish_price: polishPrice ?? null, eta_quoted: showEta ? eta?.eta || null : null, lead_time: leadWeeks.trim() || null,
       classification: cls, vintage_fee: vintage ? vfeeDue : null, purchase_date: job.service_type === 'Warranty' ? job.purchase_date || null : null,
+      last_service_date: job.service_type === 'Warranty' ? job.last_service_date || null : null,
       engraving: engraving ? { ...engr, text: engr.text.trim() } : null,
       intake_staff_name: staffName, intake_staff_email: staffEmailOk ? staff.email.trim().toLowerCase() : null,
     }
@@ -398,7 +398,11 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
           {SERVICE_TYPES.map(t => <button key={t} type="button" className="chip" aria-pressed={job.service_type === t} onClick={() => { setJob({ ...job, service_type: t }); if (t === 'Engraving') setPolish(false) }}>{t === 'CTR' ? 'Complete service' : t}</button>)}
         </div>}
         {job.service_type === 'Warranty' && (
-          <label className="field">Date of purchase (on the Rolex warranty card)<input type="date" value={job.purchase_date || ''} onChange={e => setJob({ ...job, purchase_date: e.target.value })} style={{ maxWidth: 220 }} /></label>
+          // Warranty (Richard, 2026-12-02): two optional dates, purchase (warranty card) and last service (Service Guarantee)
+          <div className="warranty-dates">
+            <label className="field">Date of purchase<input type="date" value={job.purchase_date || ''} onChange={e => setJob({ ...job, purchase_date: e.target.value })} /></label>
+            <label className="field">Date of last service (Service Guarantee)<input type="date" value={job.last_service_date || ''} onChange={e => setJob({ ...job, last_service_date: e.target.value })} /></label>
+          </div>
         )}
         {engraving && (
           <div className="offer" data-on="true">

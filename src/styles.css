@@ -699,3 +699,7 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .sav .weeksbox .suggest li { font-size: 14px; padding: 6px 12px; min-height: 32px; text-transform: none; letter-spacing: normal; font-weight: 400; color: var(--fg); }
 /* Renamed part / detail on a SAV line (Richard, 2026-12-01): gold left edge, original in the tooltip */
 .sav .li input.renamed { border-left: 3px solid var(--gold); }
+/* Warranty intake: two optional dates side by side (Richard, 2026-12-02) */
+.warranty-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 16px; }
+.warranty-dates input { width: 100%; }
+@media (max-width: 560px) { .warranty-dates { grid-template-columns: 1fr; } }
