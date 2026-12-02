@@ -42,7 +42,7 @@ All documents **dated**; **typed** (only signatures, pre-approval form, timing s
   1. Model number + description â€” `M126710BLNR Rolex GMT-Master II`, `M124300 Rolex Oyster Perpetual` (`watchLine()`)
   2. Case serial number
   3. Bracelet reference + description â€” `20-93150-20 Rolex Oyster Fliplock Steel` (`braceletLine()`)
-  4. Dial description â€” `Dial 16610 black markers w lgn` (`dialLine()`)
+  4. Dial description â€” `13/179178-34 Rose, pink markers P LGN` (`dialLine()`: dial ref # + description, no "Dial" word, Richard 2026-12-02)
 - Customer requests â€” Rolex wording: "Perform complete overhaul", "Refinish case and bracelet" / "Do not refinish case", "Do not refinish bracelet", "Replace crystal"â€¦
 - Watch analysis (estimate onwards) â€” e.g. "Hands scratched, Dial scratched, Bezel dented, Insert discoloured, Crown worn, Crystal badly chipped, Case dented at 2, Bracelet scratched"
 - **Necessary work** and **Optional work**, separated; every service and every charged spare part listed with Rolex part # + description and **MSRP CAD (tax excl.)**. Services priced from the **Rolex Service Handbook** (ask RCL if missing); parts from **MyRolexWorldService**. Labour for optional parts is inside the CTR set price.
