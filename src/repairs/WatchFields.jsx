@@ -8,7 +8,9 @@ const FIELDS = [
   ['classification', 'Era / CTR', { select: ['Modern', 'Classic', 'Vintage'] }], ['calibre', 'Calibre', { mono: true, ph: '3235' }], ['movement_serial', 'Movement serial', { mono: true }], ['accessories', 'Accessories received', { ph: 'Box, papers, extra links, strap' }],
   ['dial_ref', 'Dial ref #', { mono: true, ph: '13/116338-15' }], ['dial', 'Dial description', { ph: 'Black, index' }], ['dial_serial', 'Dial serial #', { mono: true }], null,
   ['bracelet_ref', 'Bracelet reference', { mono: true, ph: '20-72213-21' }], ['bracelet', 'Bracelet description', { ph: 'Oyster, Oystersteel' }], ['bracelet_links', 'Bracelet links', { ph: '6H: 7, 12H: 11' }], ['clasp_code', 'Clasp / bracelet code', { mono: true }],
-  ['rolex_service_no', 'WSC #', { mono: true }], ['mrws_ref', 'MRWS #', { mono: true }], ['rolex_service_ref', 'Rolex service # (Toronto)', { mono: true }],
+  ['rolex_service_no', 'WSC #', { mono: true }], ['mrws_ref', 'MRWS #', { mono: true }], ['rolex_service_ref', 'Rolex service # (Toronto)', { mono: true }], null,
+  // Warranty dates from the intake (Richard, 2026-12-02), editable here too
+  ['purchase_date', 'Date of purchase', { date: true }], ['last_service_date', 'Date of last service (Service Guarantee)', { date: true }],
 ]
 
 export default function WatchFields({ job, save, disabled = false, className = 'panel' }) {
@@ -26,7 +28,7 @@ export default function WatchFields({ job, save, disabled = false, className = '
                 ? <select value={v(k)} disabled={disabled} onChange={e => save(k, e.target.value)}>
                   <option value="" />{v(k) && !o.select.includes(v(k)) && <option>{v(k)}</option>}{o.select.map(x => <option key={x}>{x}</option>)}
                 </select>
-                : <input key={`${k}:${v(k)}`} defaultValue={v(k)} className={o.mono ? 'mono' : undefined} placeholder={o.ph} disabled={disabled}
+                : <input key={`${k}:${v(k)}`} type={o.date ? 'date' : undefined} defaultValue={v(k)} className={o.mono ? 'mono' : undefined} placeholder={o.ph} disabled={disabled}
                   onBlur={e => e.target.value.trim() !== String(v(k)) && save(k, e.target.value.trim())} />}
             </label>
           )
