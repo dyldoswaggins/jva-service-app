@@ -126,12 +126,12 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
           <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>
         ))}
       </div>
-      <WmScope names={wmNames} scope={scope} setScope={setScope} />
+      <WmScope names={wmNames} scope={scope} setScope={setScope} rcl />
       {err && <p className="msg warn">{err}</p>}
       {!jobs ? <p className="msg">Loading…</p> : shown.length ? (() => {
         // One block per watchmaker in their colour (Richard, 2026-11-27), then grouped by stage in workshop order
-        // Jobs given to "Sent to RCL" get their own column labelled Sent to RCL (Richard, 2026-12-02), not Unassigned
-        const owners = scope === 'all' ? [...wmNames, RCL, null] : [scope === 'none' ? null : scope]
+        // Jobs given to "Sent to RCL" are only under the Sent to RCL tab (Richard, 2026-12-02), not Unassigned or All
+        const owners = scope === 'all' ? [...wmNames, null] : [scope === 'none' ? null : scope]
         const mine = o => shown.filter(j => (o ? j.assigned_to === o : !j.assigned_to || (!wmNames.includes(j.assigned_to) && j.assigned_to !== RCL)))
         const blocks = owners.map(o => [o, mine(o)]).filter(([o, l]) => l.length || (o && o !== RCL))
         // Watchmakers side by side (Richard, 2026-11-28): one column each in their colour, stages in workshop order, job cards

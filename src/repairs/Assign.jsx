@@ -8,11 +8,12 @@ export function WmTag({ name, names, small }) {
 }
 
 // "Show: All · Emmanuel · Jared · Unassigned" switch for the watchmaker screens
-export function WmScope({ names, scope, setScope }) {
+// rcl: also a "Sent to RCL" tab (watchmaker Jobs tab, Richard 2026-12-02)
+export function WmScope({ names, scope, setScope, rcl = false }) {
   return (
     <div className="chips small wmscope" role="group" aria-label="Show jobs for">
       <span className="msg">Show</span>
-      {['all', ...names, 'none'].map(n => (
+      {['all', ...names, 'none', ...(rcl ? [RCL] : [])].map(n => (
         <button key={n} type="button" className={`chip ${n === 'all' ? '' : wmClass(n === 'none' ? null : n, names)}`} aria-pressed={scope === n} onClick={() => setScope(n)}>
           {n === 'all' ? 'All watchmakers' : n === 'none' ? 'Unassigned' : n}
         </button>

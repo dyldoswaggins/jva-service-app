@@ -27,7 +27,8 @@ export default function WatchmakerDashboard({ onOpenJob }) {
   const [q, setQ] = useState('') // search: client name, job #, serial, model (Richard, 2026-11-28)
   const [err, setErr] = useState('')
   const names = useWatchmakers()
-  const [scope, setScope] = useWatchmakerScope() // All / one watchmaker / Unassigned, kept on this device
+  const [scope0, setScope] = useWatchmakerScope()
+  const scope = scope0 === RCL ? 'all' : scope0 // Sent to RCL jobs are not on the Bench // All / one watchmaker / Unassigned, kept on this device
   const ownerOf = j => (j.assigned_to && names.includes(j.assigned_to) ? j.assigned_to : null)
   const load = () => api.loadJobs({ names: true }).then(setJobs).catch(e => setErr(e.message))
   useEffect(() => {
