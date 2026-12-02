@@ -366,7 +366,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   }
 
   // ---- Watchmaker: the job in workshop order, one step at a time (Richard, 2026-11-27) ----
-  // Overview → Assess → Parts → Timing & QC → Finish, plus Records. Opens on the step the job is at; ✓ = step done.
+  // Overview → Assess → Parts → Timing & QC → Finish, plus Records. Always opens on Overview (Richard, 2026-12-02); ✓ = step done.
   if (canBench && !can.edit) {
     const inHouse = !direct && job.classification !== 'Vintage'
     const finished = ['Completed', 'Ready for Pickup', 'Picked up'].includes(job.status)
@@ -377,9 +377,10 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
       ...(!isPre(job) ? [['finish', 'Finish', !!job.completed_at || finished]] : []),
       ['records', 'Records', false],
     ]
+    // The step the job is at (marked on its tab); the page itself always opens on Overview
     const at = direct ? 'overview' : isPre(job) ? (inHouse && bp === 0 ? 'parts' : 'assess') : finished || job.completed_at ? 'finish'
       : inHouse ? (!job.stock_taken_at ? 'parts' : finishBlockers(job).length || !job.qc_at ? 'timing' : 'finish') : 'finish'
-    const step = steps.some(s => s[0] === tab) ? tab : at
+    const step = steps.some(s => s[0] === tab) ? tab : 'overview'
     const idx = steps.findIndex(s => s[0] === step)
     const next = steps[idx + 1]
     const stage = jobStage(job)

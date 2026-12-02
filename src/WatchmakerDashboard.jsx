@@ -48,12 +48,15 @@ export default function WatchmakerDashboard({ onOpenJob }) {
       .map(j => ({ j, due: dueFrom(j.intake_at) })).sort((a, b) => a.due - b.due)
     const bench = open.filter(j => jobStage(j).step === 'service' && inStoreService(j))
       .sort((a, b) => ((etaOf(a) || '9999') < (etaOf(b) || '9999') ? -1 : (etaOf(a) || '9999') > (etaOf(b) || '9999') ? 1 : a.intake_at < b.intake_at ? -1 : 1))
+    // Every other open job still shows (Richard, 2026-12-02): assessed and with the service manager / client, at Rolex, etc.
+    const waiting = open.filter(j => !assess.some(x => x.j === j) && !bench.includes(j) && jobStage(j).step !== 'assign')
+      .sort((a, b) => (a.intake_at < b.intake_at ? -1 : 1))
     const qc = bench.filter(j => timingPassed(j) && !j.qc_at)
     const timing = bench.filter(j => !timingPassed(j) && j.status === 'Timekeeping')
     const parts = open.filter(j => short(j))
     const doneWeek = mineAll.filter(j => dayStart(j.completed_at) >= wk && inStoreService(j)).length
     const wpw = Math.max(Number(settings.bench?.watches_per_week) || 6, 0.5)
-    return { now, assess, overdue: assess.filter(x => x.due < now).length, bench, qc, timing, parts, doneWeek, wpw }
+    return { now, assess, waiting, overdue: assess.filter(x => x.due < now).length, bench, qc, timing, parts, doneWeek, wpw }
   }, [jobs, statuses, settings, scope, names])
 
   // Time on each job on the bench (the same quiet counter as the job page)
@@ -101,11 +104,11 @@ export default function WatchmakerDashboard({ onOpenJob }) {
         )
       })() : <>
       <div className="wmcols">
-      {(scope === 'all' ? [...names, ...(m.assess.some(x => !ownerOf(x.j)) || m.bench.some(j => !ownerOf(j)) ? [null] : [])] : [scope === 'none' ? null : scope]).map(o => {
-        const assess = m.assess.filter(x => ownerOf(x.j) === o), bench = m.bench.filter(j => ownerOf(j) === o)
+      {(scope === 'all' ? [...names, ...(m.assess.some(x => !ownerOf(x.j)) || m.bench.some(j => !ownerOf(j)) || m.waiting.some(j => !ownerOf(j)) ? [null] : [])] : [scope === 'none' ? null : scope]).map(o => {
+        const assess = m.assess.filter(x => ownerOf(x.j) === o), bench = m.bench.filter(j => ownerOf(j) === o), waiting = m.waiting.filter(j => ownerOf(j) === o)
         return (
           <section key={o || 'none'} className={'wmcol ' + wmClass(o, names)}>
-            <div className="wmcol-h"><b>{o || 'Unassigned'}</b> <span className="msg">{assess.length} to assess · {bench.length} on the bench</span></div>
+            <div className="wmcol-h"><b>{o || 'Unassigned'}</b> <span className="msg">{assess.length} to assess · {bench.length} on the bench{waiting.length ? ` · ${waiting.length} waiting` : ''}</span></div>
             <div className="wmcol-stage">
               <div className="stage-h" title="Assigned by the service manager: prompts, parts and work, then Send to service manager"><b>To assess</b> <span className="msg">{assess.length}</span></div>
               {assess.length ? assess.map(({ j, due }) => { const l = left(due); return <JobCard key={j.id} j={j} onOpen={onOpenJob} time={mins(time[j.id])} right={{ text: 'estimate ' + l.t, warn: l.late }} /> })
@@ -118,6 +121,12 @@ export default function WatchmakerDashboard({ onOpenJob }) {
                 return <JobCard key={j.id} j={j} onOpen={onOpenJob} time={mins(time[j.id])} right={{ text: n.t + (when ? ' · ' + when : ''), warn: n.warn || (d != null && d < 0) }} /> })
                 : <p className="msg">No approved work waiting. ✓</p>}
             </div>
+            {waiting.length > 0 && (
+              <div className="wmcol-stage">
+                <div className="stage-h" title="Assessed: with the service manager or the client (estimate, decision, confirmation), or at Rolex"><b>Waiting: service manager / client</b> <span className="msg">{waiting.length}</span></div>
+                {waiting.map(j => <JobCard key={j.id} j={j} onOpen={onOpenJob} time={mins(time[j.id])} right={{ text: jobStage(j).label }} />)}
+              </div>
+            )}
           </section>
         )
       })}

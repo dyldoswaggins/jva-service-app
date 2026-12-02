@@ -13,8 +13,11 @@ const FIELDS = [
   ['purchase_date', 'Date of purchase', { date: true }], ['last_service_date', 'Date of last service (Service Guarantee)', { date: true }],
 ]
 
+// Model number always shows a fixed "M" (Richard, 2026-12-02); the job stores what follows it, as the intake does
+const stripM = s => String(s || '').trim().toUpperCase().replace(/^M(?=[0-9])/, '')
+
 export default function WatchFields({ job, save, disabled = false, className = 'panel' }) {
-  const v = k => job[k] ?? ''
+  const v = k => (k === 'watch_ref' ? stripM(job[k]) : job[k] ?? '')
   return (
     <section className={`${className} watchfields`}>
       <h3>Watch</h3>
@@ -28,7 +31,11 @@ export default function WatchFields({ job, save, disabled = false, className = '
                 ? <select value={v(k)} disabled={disabled} onChange={e => save(k, e.target.value)}>
                   <option value="" />{v(k) && !o.select.includes(v(k)) && <option>{v(k)}</option>}{o.select.map(x => <option key={x}>{x}</option>)}
                 </select>
-                : <input key={`${k}:${v(k)}`} type={o.date ? 'date' : undefined} defaultValue={v(k)} className={o.mono ? 'mono' : undefined} placeholder={o.ph} disabled={disabled}
+                : k === 'watch_ref'
+                  ? <span className="mprefix"><span aria-hidden="true">M</span>
+                    <input key={`${k}:${v(k)}`} defaultValue={v(k)} className="mono" placeholder={o.ph} disabled={disabled} aria-label="Model number, after M"
+                      onBlur={e => { const n = stripM(e.target.value); if (n !== String(job[k] ?? '')) save(k, n) }} /></span>
+                  : <input key={`${k}:${v(k)}`} type={o.date ? 'date' : undefined} defaultValue={v(k)} className={o.mono ? 'mono' : undefined} placeholder={o.ph} disabled={disabled}
                   onBlur={e => e.target.value.trim() !== String(v(k)) && save(k, e.target.value.trim())} />}
             </label>
           )
