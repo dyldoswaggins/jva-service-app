@@ -18,7 +18,7 @@ import DocPreview from './DocPreview.jsx'
 import { WmTag } from './Assign.jsx'
 import WatchFields from './WatchFields.jsx'
 import { DeleteIntake, SendAssessment, ServiceDone } from './Handoff.jsx'
-import { useWatchmakers } from '../watchmakers.js'
+import { RCL, useWatchmakers } from '../watchmakers.js'
 
 // Print a PDF straight from the page (hidden frame); iPad/Safari falls back to opening it to print or share
 function printPdf(blob) {
@@ -368,13 +368,15 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   // ---- Watchmaker: the job in workshop order, one step at a time (Richard, 2026-11-27) ----
   // Overview → Assess → Parts → Timing & QC → Finish, plus Records. Always opens on Overview (Richard, 2026-12-02); ✓ = step done.
   if (canBench && !can.edit) {
-    const inHouse = !direct && job.classification !== 'Vintage'
+    // Sent to Rolex / Sent to RCL (Richard, 2026-12-02): no Parts, Timing & QC or Finish for the watchmaker
+    const away = job.status === 'Sent to Rolex' || job.assigned_to === RCL
+    const inHouse = !direct && job.classification !== 'Vintage' && !away
     const finished = ['Completed', 'Ready for Pickup', 'Picked up'].includes(job.status)
     const steps = [
       ['overview', 'Overview', false],
       ...(!direct ? [['assess', 'Assess', !!job.assessed_at || (bp === 0 && !isPre(job))]] : []),
       ...(inHouse ? [['parts', 'Parts', !!job.stock_taken_at], ['timing', 'Timing & QC', finishBlockers(job).length === 0 && !!job.qc_at]] : []),
-      ...(!isPre(job) ? [['finish', 'Finish', !!job.completed_at || finished]] : []),
+      ...(!isPre(job) && !away ? [['finish', 'Finish', !!job.completed_at || finished]] : []),
       ['records', 'Records', false],
     ]
     // The step the job is at (marked on its tab); the page itself always opens on Overview
@@ -418,7 +420,8 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           {/* Service overview (handling, exclusions, pre-cleaning, remarks) above the work, in Assess (Richard, 2026-11-28) */}
           {overview}
           {assessment}
-          {isPre(job) && (inHouse ? <p className="msg">Next: choose the parts (step Parts), then send it to the service manager.</p> : sendIt)}
+          {/* Send to service manager right under Necessary and optional work (Richard, 2026-12-02); also kept on the Parts step */}
+          {(isPre(job) || away) && sendIt}
         </>}
         {step === 'parts' && <>{parts}{isPre(job) && sendIt}</>}
         {step === 'timing' && timing}

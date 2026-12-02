@@ -6,7 +6,7 @@ import JobView from './JobView.jsx'
 import TodoPanel from './TodoPanel.jsx'
 import JobCard from './JobCard.jsx'
 import { WmScope, WmTag } from './Assign.jsx'
-import { useWatchmakerScope, useWatchmakers, wmClass } from '../watchmakers.js'
+import { RCL, useWatchmakerScope, useWatchmakers, wmClass } from '../watchmakers.js'
 
 const one = x => (Array.isArray(x) ? x[0] : x) || null
 
@@ -130,9 +130,10 @@ export default function JobsView({ models, allParts, can, actions, userId, who, 
       {err && <p className="msg warn">{err}</p>}
       {!jobs ? <p className="msg">Loading…</p> : shown.length ? (() => {
         // One block per watchmaker in their colour (Richard, 2026-11-27), then grouped by stage in workshop order
-        const owners = scope === 'all' ? [...wmNames, null] : [scope === 'none' ? null : scope]
-        const mine = o => shown.filter(j => (o ? j.assigned_to === o : !j.assigned_to || !wmNames.includes(j.assigned_to)))
-        const blocks = owners.map(o => [o, mine(o)]).filter(([o, l]) => l.length || o)
+        // Jobs given to "Sent to RCL" get their own column labelled Sent to RCL (Richard, 2026-12-02), not Unassigned
+        const owners = scope === 'all' ? [...wmNames, RCL, null] : [scope === 'none' ? null : scope]
+        const mine = o => shown.filter(j => (o ? j.assigned_to === o : !j.assigned_to || (!wmNames.includes(j.assigned_to) && j.assigned_to !== RCL)))
+        const blocks = owners.map(o => [o, mine(o)]).filter(([o, l]) => l.length || (o && o !== RCL))
         // Watchmakers side by side (Richard, 2026-11-28): one column each in their colour, stages in workshop order, job cards
         return (
           <div className="wmcols">
@@ -167,6 +168,7 @@ const STAGES = [
   ['other', 'Other', 'declined service, cancelled'],
 ]
 function stageOf(j, kind) {
+  if (j.assigned_to === RCL) return 'away'
   if (isPre(j)) return jobStage(j).step === 'assess' ? 'assess' : 'client'
   if (j.status === 'In Service - Waiting for Parts') return 'parts'
   if (['Approved', 'In Service'].includes(j.status)) return 'ready'
