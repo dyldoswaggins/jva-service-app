@@ -4,7 +4,7 @@ import { jobStage, fmtDate, inStoreService, openPrompts, timingPassed, watchLine
 import { dueFrom } from './repairs/TodoPanel.jsx'
 import { WmScope } from './repairs/Assign.jsx'
 import JobCard from './repairs/JobCard.jsx'
-import { useWatchmakerScope, useWatchmakers, wmClass } from './watchmakers.js'
+import { RCL, useWatchmakerScope, useWatchmakers, wmClass } from './watchmakers.js'
 
 // Watchmaker dashboard ("Bench", the watchmaker's home): what to assess, what's next on the bench and what each watch still needs.
 // No client details and no costs (watchmakers see retail only).
@@ -49,7 +49,7 @@ export default function WatchmakerDashboard({ onOpenJob }) {
     const bench = open.filter(j => jobStage(j).step === 'service' && inStoreService(j))
       .sort((a, b) => ((etaOf(a) || '9999') < (etaOf(b) || '9999') ? -1 : (etaOf(a) || '9999') > (etaOf(b) || '9999') ? 1 : a.intake_at < b.intake_at ? -1 : 1))
     // Every other open job still shows (Richard, 2026-12-02): assessed and with the service manager / client, at Rolex, etc.
-    const waiting = open.filter(j => !assess.some(x => x.j === j) && !bench.includes(j) && jobStage(j).step !== 'assign')
+    const waiting = open.filter(j => !assess.some(x => x.j === j) && !bench.includes(j) && jobStage(j).step !== 'assign' && j.assigned_to !== RCL)
       .sort((a, b) => (a.intake_at < b.intake_at ? -1 : 1))
     const qc = bench.filter(j => timingPassed(j) && !j.qc_at)
     const timing = bench.filter(j => !timingPassed(j) && j.status === 'Timekeeping')

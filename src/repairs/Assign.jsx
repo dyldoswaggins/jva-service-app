@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../data.js'
-import { wmClass } from '../watchmakers.js'
+import { RCL, wmClass } from '../watchmakers.js'
 
 // A watchmaker's name in their colour; "Unassigned" in grey
 export function WmTag({ name, names, small }) {
@@ -30,7 +30,7 @@ export function AssignSelect({ job, names, userId, actions, onChange }) {
     try {
       await api.updateJob(job.id, { assigned_to: v || null, assigned_by: v ? userId || null : null, assigned_at: v ? new Date().toISOString() : null })
       await onChange?.()
-      actions.say(v ? `${job.edge_no} assigned to ${v}` : `${job.edge_no}: unassigned`, async () => {
+      actions.say(v === RCL ? `${job.edge_no}: sent to RCL` : v ? `${job.edge_no} assigned to ${v}` : `${job.edge_no}: unassigned`, async () => {
         await api.updateJob(job.id, { assigned_to: prev, assigned_at: prev ? new Date().toISOString() : null }); await onChange?.()
       })
     } catch (e) { actions.say(e.message) } finally { setBusy(false) }
@@ -38,8 +38,9 @@ export function AssignSelect({ job, names, userId, actions, onChange }) {
   return (
     <select className={`assign ${wmClass(job.assigned_to, names)}`} value={job.assigned_to || ''} disabled={busy} onChange={e => save(e.target.value)} aria-label="Assign to watchmaker">
       <option value="">Unassigned</option>
-      {job.assigned_to && !names.includes(job.assigned_to) && <option>{job.assigned_to}</option>}
+      {job.assigned_to && !names.includes(job.assigned_to) && job.assigned_to !== RCL && <option>{job.assigned_to}</option>}
       {names.map(n => <option key={n}>{n}</option>)}
+      <option>{RCL}</option>
     </select>
   )
 }

@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { api } from './data.js'
 
 export const WATCHMAKERS = ['Emmanuel', 'Jared']
+// Not a watchmaker: the job goes to Rolex Canada Ltd (Toronto) instead (Richard, 2026-12-02). Stored in jobs.assigned_to.
+export const RCL = 'Sent to RCL'
 export const wmNames = settings => {
   const n = settings?.watchmakers?.names
   return Array.isArray(n) && n.filter(Boolean).length ? n.filter(Boolean) : WATCHMAKERS

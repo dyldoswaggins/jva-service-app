@@ -292,6 +292,8 @@ export function jobStage(j) {
   const wm = j.assigned_to || 'the watchmaker'
   if (['Picked up', 'Cancelled'].includes(j.status)) return { who: null, step: 'closed', label: j.status }
   if (j.status === 'Sent to Rolex') return { who: 'rolex', step: 'toronto', label: 'At Rolex Toronto' }
+  // "Sent to RCL" picked in the Watchmaker box (Richard, 2026-12-02): the job is at Rolex Canada, not with a watchmaker
+  if (j.assigned_to === 'Sent to RCL') return { who: 'rolex', step: 'toronto', label: 'Sent to RCL (Rolex Toronto)' }
   if (ROLEX_DIRECT(j) || j.classification === 'Vintage') return { who: 'manager', step: 'toronto', label: 'Service manager: send to Rolex Toronto' }
   if (j.completed_at || ['Completed', 'Ready for Pickup'].includes(j.status)) return { who: 'manager', step: 'finish', label: 'Service manager: call the client, pickup, invoice' }
   if (isPre(j) && !j.estimate_decision) {
