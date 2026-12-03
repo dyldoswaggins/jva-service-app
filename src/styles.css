@@ -708,3 +708,9 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .warranty-dates .wide { grid-column: 1 / -1; max-width: 536px; } /* rep comment under the two dates (Richard, 2026-12-03) */
 .warranty-dates textarea { width: 100%; }
 @media (max-width: 560px) { .warranty-dates { grid-template-columns: 1fr; } }
+/* Service, price and timing: editable boxes (Richard, 2026-12-03) */
+.facts.edit { gap: 10px 16px; }
+.facts.edit dd { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.facts.edit select, .facts.edit input { font-size: 14px; min-height: 34px; }
+.facts.edit input[type=number] { width: 96px; }
+.facts.edit input:not([type]) { flex: 1; min-width: 110px; }

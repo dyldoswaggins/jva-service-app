@@ -24,6 +24,7 @@ export const modelId = ref => 'm_' + String(ref).toUpperCase().replace(/[^A-Z0-9
 
 // ---------- repairs ----------
 // Strict condition terms, from the Rolex Service Overview Worksheet. `intake: false` = watchmaker only.
+// Every part offers Scratched (Richard, 2026-12-03)
 export const CONDITIONS = [
   { c: 'Case', t: ['Discoloured', 'Scratched', 'Dented', 'Chipped', 'Worn', 'Damaged'] },
   { c: 'Bezel', t: ['Discoloured', 'Scratched', 'Dented', 'Chipped', 'Worn', 'Damaged'] },
@@ -31,17 +32,17 @@ export const CONDITIONS = [
   { c: 'Crystal', t: ['Chipped', 'Cracked', 'Damaged', 'Scratched', 'Missing'] },
   { c: 'Case middle part', t: ['Dented', 'Scratched', 'Damaged', 'Worn'] },
   { c: 'Case back', t: ['Scratched', 'Engraved', 'Damaged', 'Worn'] },
-  { c: 'Crown', t: ['Damaged', 'Dented', 'Worn', 'Corroded', 'Missing', 'Deformed'] },
-  { c: 'Crown tube', t: ['Damaged', 'Corroded', 'Not water resistant', 'Missing', 'Worn'] },
+  { c: 'Crown', t: ['Damaged', 'Dented', 'Scratched', 'Worn', 'Corroded', 'Missing', 'Deformed'] },
+  { c: 'Crown tube', t: ['Damaged', 'Corroded', 'Not water resistant', 'Missing', 'Worn', 'Scratched'] },
   { c: 'Dial', t: ['Discoloured', 'Scratched', 'Stained', 'Spotted', 'Corroded', 'Chipped', 'Cracked'] },
   { c: 'Hands', t: ['Discoloured', 'Scratched', 'Stained', 'Missing'] },
   { c: 'Bracelet', t: ['Dented', 'Scratched', 'Stretched', 'Worn', 'Modified', 'Broken', 'Damaged'] },
-  { c: 'Clasp', t: ['Dented', 'Damaged', 'Not intended', 'Deformed', 'Missing', 'Corroded'] },
-  { c: 'Lugs', t: ['Damaged', 'Missing', 'Worn', 'Broken', 'Cracked', 'Dented'] },
-  { c: 'Springbars', t: ['Damaged', 'Missing', 'Worn', 'Broken', 'Cracked'] },
-  { c: "Mov't bridges", t: ['No issues', 'Barrel', 'Train', 'Winding', 'Auto upper'], intake: false },
-  { c: 'Balance wheel', t: ['Within spec', 'Requires replacement'], intake: false, single: true },
-  { c: 'Oscillating weight', t: ['Within spec', 'Worn', 'Damaged', 'Requires replacement'], intake: false },
+  { c: 'Clasp', t: ['Dented', 'Damaged', 'Not intended', 'Deformed', 'Missing', 'Corroded', 'Scratched'] },
+  { c: 'Lugs', t: ['Damaged', 'Missing', 'Worn', 'Broken', 'Cracked', 'Dented', 'Scratched'] },
+  { c: 'Springbars', t: ['Damaged', 'Missing', 'Worn', 'Broken', 'Cracked', 'Scratched'] },
+  { c: "Mov't bridges", t: ['No issues', 'Barrel', 'Train', 'Winding', 'Auto upper', 'Scratched'], intake: false },
+  { c: 'Balance wheel', t: ['Within spec', 'Requires replacement', 'Scratched'], intake: false, single: true },
+  { c: 'Oscillating weight', t: ['Within spec', 'Worn', 'Damaged', 'Requires replacement', 'Scratched'], intake: false },
 ]
 export const termsFor = component => CONDITIONS.find(x => x.c === component)?.t || []
 export const SERVICE_TYPES = ['CTR', 'Partial', 'Warranty', 'Quick Service', 'Engraving']

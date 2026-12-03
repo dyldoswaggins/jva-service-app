@@ -4,11 +4,12 @@ import { braceletLine, dialLine, fmtTime, watchLine } from '../rules.js'
 // watchmaker's Overview step. Both save to the same job record, so a change on one shows on the other (live updates).
 // save(field, value): saves one field when the box is left; disabled: read only.
 const FIELDS = [
-  ['watch_ref', 'Model number', { mono: true, ph: '116333' }], ['watch_name', 'Model name', { ph: 'Datejust II' }], ['serial', 'Serial #', { mono: true }],
-  ['classification', 'Era / CTR', { select: ['Modern', 'Classic', 'Vintage'] }], ['calibre', 'Calibre', { mono: true, ph: '3235' }], ['movement_serial', 'Movement serial', { mono: true }], ['accessories', 'Accessories received', { ph: 'Box, papers, extra links, strap' }],
-  ['dial_ref', 'Dial ref #', { mono: true, ph: '13/116338-15' }], ['dial', 'Dial description', { ph: 'Black, index' }], ['dial_serial', 'Dial serial #', { mono: true }], null,
-  ['bracelet_ref', 'Bracelet reference', { mono: true, ph: '20-72213-21' }], ['bracelet', 'Bracelet description', { ph: 'Oyster, Oystersteel' }], ['bracelet_links', 'Bracelet links', { ph: '6H: 7, 12H: 11' }], ['clasp_code', 'Clasp / bracelet code', { mono: true }],
-  ['rolex_service_no', 'WSC #', { mono: true }], ['mrws_ref', 'MRWS #', { mono: true }], ['rolex_service_ref', 'Rolex service # (Toronto)', { mono: true }], null,
+  // Rows of 7. Model Description (Richard, 2026-12-03, migration 053) after Model name: screen only, not printed on documents
+  ['watch_ref', 'Model number', { mono: true, ph: '116333' }], ['watch_name', 'Model name', { ph: 'Datejust II' }], ['model_description', 'Model description', { ph: '40 mm, Oystersteel and yellow gold' }],
+  ['serial', 'Serial #', { mono: true }], ['classification', 'Era / CTR', { select: ['Modern', 'Classic', 'Vintage'] }], ['calibre', 'Calibre', { mono: true, ph: '3235' }], ['movement_serial', 'Movement serial', { mono: true }],
+  ['accessories', 'Accessories received', { ph: 'Box, papers, extra links, strap' }], ['dial_ref', 'Dial ref #', { mono: true, ph: '13/116338-15' }], ['dial', 'Dial description', { ph: 'Black, index' }], ['dial_serial', 'Dial serial #', { mono: true }],
+  ['bracelet_ref', 'Bracelet reference', { mono: true, ph: '20-72213-21' }], ['bracelet', 'Bracelet description', { ph: 'Oyster, Oystersteel' }], ['bracelet_links', 'Bracelet links', { ph: '6H: 7, 12H: 11' }],
+  ['clasp_code', 'Clasp / bracelet code', { mono: true }], ['rolex_service_no', 'WSC #', { mono: true }], ['mrws_ref', 'MRWS #', { mono: true }], ['rolex_service_ref', 'Rolex service # (Toronto)', { mono: true }], null,
   // Warranty dates from the intake (Richard, 2026-12-02), editable here too
   ['purchase_date', 'Date of purchase', { date: true }], ['last_service_date', 'Date of last service (Service Guarantee)', { date: true }],
 ]
