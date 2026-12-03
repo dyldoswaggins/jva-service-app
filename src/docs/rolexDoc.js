@@ -57,8 +57,8 @@ export async function buildDocument({ title, job, client = {}, date = new Date()
   const billText = bill || billLines(client)
   const sig = signaturePng ? await pdf.embedPng(signaturePng) : null
   const dd = n => String(n).padStart(2, '0')
-  // template: 04/02/2025 (DD/MM/YYYY); Estimate, Confirmation, Invoice: MM-DD-YYYY (Richard, 2026-12-03)
-  const day = dateFormat === 'mdy' ? `${dd(date.getMonth() + 1)}-${dd(date.getDate())}-${date.getFullYear()}`
+  // template: 04/02/2025 (DD/MM/YYYY); Estimate, Confirmation, Invoice: MM/DD/YYYY (Richard, 2026-12-03)
+  const day = dateFormat === 'mdy' ? `${dd(date.getMonth() + 1)}/${dd(date.getDate())}/${date.getFullYear()}`
     : `${dd(date.getDate())}/${dd(date.getMonth() + 1)}/${date.getFullYear()}`
   const fields = {}
 
