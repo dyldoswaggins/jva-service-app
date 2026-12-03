@@ -210,7 +210,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
           <tbody>
             {extra.map(l => { const p = allParts.get(l.part_id); return (
               <tr key={l.id}>
-                {taken && <td>{pickBox(l)}</td>}<td className="mono b">{l.rmc}</td><td className="d" title={p?.name}>{p?.name}{l.reason ? <div className="msg">Reason: {l.reason}</div> : null}</td><td>{KIND[l.kind]}</td>
+                {taken && <td>{pickBox(l)}</td>}<td className="mono b">{l.rmc}</td><td className="d" title={p?.name}>{p?.name}{l.reason ? <div className="msg">Notes: {l.reason}</div> : null}</td><td>{KIND[l.kind]}</td>
                 <td>{l.kind === 'billable' ? `${l.component} · ${l.condition_term} · ${l.required === 'optional' ? 'Optional' : 'Necessary'}` : ''}</td>
                 <td className="r">{can.bench ? <QtyBox l={l} edit={qtyEdit} setEdit={setQtyEdit} onSet={setQty} /> : l.qty}</td><td className="r">{l.retail != null ? money(l.retail * l.qty) : '–'}</td>
                 <td className="r">{stockCell(p)}</td><td>{lineState(l)}</td>
@@ -299,12 +299,13 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
                   ) : <p className="msg warn">Optional work must be backed by a finding: confirm or add it in Watch analysis first.</p>)}
                 </>
               )}
-              {pick.kind === 'billable' && <label className="stackfield">Why is this part needed? <span className="msg">(charged separately: required, printed on the client documents under Watch analysis)</span>
-                <input value={pick.reason} onChange={e => setPick({ ...pick, reason: e.target.value })} placeholder={pick.kind === 'billable' && pick.condition ? `e.g. ${pick.component} ${pick.condition.toLowerCase()}` : 'e.g. Crystal chipped at 2'} />
-              </label>}
               {over && <p className="msg warn">Over the Rolex limit for class {pick.part.abc} ({ORDER_LIMIT[pick.part.abc]} per job).</p>}
+              {/* Billable: no reason needed any more; optional Notes at the bottom, team only (Richard, 2026-12-03, migration 054) */}
+              {pick.kind === 'billable' && <label className="stackfield">Notes <span className="msg">(optional · for the team, not printed for the client)</span>
+                <textarea rows={2} value={pick.reason} onChange={e => setPick({ ...pick, reason: e.target.value })} placeholder="e.g. Chip at 2 o'clock, client asked for original" />
+              </label>}
               <div className="actions">
-                <button type="button" className="btn solid" disabled={(pick.kind === 'billable' && pick.reason.trim().length < 3) || (pick.kind === 'billable' && (!pick.condition || (pick.required === 'optional' && !isBacked(job, pick.component, pick.condition))))} onClick={add}>Add to job</button>
+                <button type="button" className="btn solid" disabled={(pick.kind === 'billable' && (!pick.condition || (pick.required === 'optional' && !isBacked(job, pick.component, pick.condition))))} onClick={add}>Add to job</button>
                 <button type="button" className="btn" onClick={() => setPick(null)}>Back</button>
               </div>
             </div>

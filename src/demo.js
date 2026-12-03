@@ -311,7 +311,6 @@ export function makeDemo() {
     },
     async addJobPart({ jobId, partId, qty, kind, source, component = null, condition = null, required = null, reason = null }) {
       const s = await load(), j = s.jobs.find(x => x.id === jobId), p = s.parts.get(partId)
-      if (kind === 'billable' && String(reason || '').trim().length < 3) throw new Error('Give the reason this part is needed (shown on the client documents)')
       if (kind === 'billable' && (!component || !condition || !required)) throw new Error('Billable parts need a component, a condition and Necessary / Optional')
       if (kind === 'billable' && required === 'optional' && !demoBacked(j, component, condition)) throw new Error(`Optional work must be backed by the watch analysis: confirm or add "${component} ${condition.toLowerCase()}" first`)
       j.job_parts = j.job_parts || []
