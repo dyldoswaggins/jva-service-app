@@ -5,8 +5,8 @@ import { ORDER_LIMIT, fitsModel, locStr, modelId, money, num, termsFor, isPre } 
 import { isBacked } from '../docs/lines.js'
 
 const KIND = { ctr_kit: 'CTR kit', in_ctr: 'In CTR', upgrade: 'Upgrade', billable: 'Billable' }
-const STATUS_LABEL = { often_changed: 'Often changed', keep_stock: 'Keep stock', upgrade: 'Systematic upgrade' }
-const CTR_ORDER = ['often_changed', 'keep_stock', 'upgrade']
+const STATUS_LABEL = { often_changed: 'Often changed', keep_stock: 'Keep stock', upgrade: 'Systematic upgrade', other: 'Other parts in inventory' }
+const CTR_ORDER = ['often_changed', 'keep_stock', 'upgrade', 'other']
 const byNo = (a, b) => String(a || '').localeCompare(String(b || ''), 'en', { numeric: true })
 // Which analysis component a billable part belongs to (by its subcategory)
 const COMPONENT_OF = {
@@ -51,9 +51,19 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
   const options = useMemo(() => {
     const P = id => allParts.get(id)
     // In CTR (Richard, 2026-12-03): Often changed, then Keep stock, then Systematic upgrade; part numbers in numerical order within each
-    if (tab === 'in_ctr') return kit.filter(k => !k.auto && CTR_ORDER.includes(k.status) && fitsCal(k) && P(k.part_id))
-      .map(k => ({ part: P(k.part_id), qty: k.qty, status: k.status, kind: k.status === 'upgrade' ? 'upgrade' : 'in_ctr', hint: STATUS_LABEL[k.status] + (k.note ? ` · ${k.note}` : '') }))
-      .sort((a, b) => CTR_ORDER.indexOf(a.status) - CTR_ORDER.indexOf(b.status) || byNo(a.part.rmc, b.part.rmc))
+    if (tab === 'in_ctr') {
+      // Search box (Richard, 2026-12-03): filters the kit list and adds every other inventory part that matches, at the bottom
+      const s = q.trim().toLowerCase()
+      const hit = p => !s || String(p.rmc).toLowerCase().includes(s) || String(p.name).toLowerCase().includes(s)
+      const rows = kit.filter(k => !k.auto && CTR_ORDER.includes(k.status) && fitsCal(k) && P(k.part_id) && hit(P(k.part_id)))
+        .map(k => ({ part: P(k.part_id), qty: k.qty, status: k.status, kind: k.status === 'upgrade' ? 'upgrade' : 'in_ctr', hint: STATUS_LABEL[k.status] + (k.note ? ` · ${k.note}` : '') }))
+      if (s.length >= 2) {
+        const inKit = new Set(rows.map(o => o.part.id))
+        rows.push(...[...allParts.values()].filter(p => !p.archived && !inKit.has(p.id) && hit(p)).sort((a, b) => byNo(a.rmc, b.rmc)).slice(0, 60)
+          .map(p => ({ part: p, qty: 1, status: 'other', kind: 'in_ctr', hint: [p.cat, p.sub].filter(Boolean).join(' › ') })))
+      }
+      return rows.sort((a, b) => CTR_ORDER.indexOf(a.status) - CTR_ORDER.indexOf(b.status) || byNo(a.part.rmc, b.part.rmc))
+    }
     if (tab === 'upgrade') return kit.filter(k => k.status === 'upgrade' && fitsCal(k) && P(k.part_id))
       .map(k => ({ part: P(k.part_id), qty: k.qty, hint: k.note || 'Systematic upgrade' }))
     if (tab === 'billable') {
@@ -259,6 +269,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
             <button type="button" className="chip" aria-pressed={tab === 'billable'} onClick={() => setTab('billable')}>Billable ({job.watch_ref || 'set ref'})</button>
             <button type="button" className="chip" aria-pressed={tab === 'search'} onClick={() => setTab('search')}>Search all</button>
           </div>
+          {tab === 'in_ctr' && !pick && <input type="search" className="ctrsearch" value={q} onChange={e => setQ(e.target.value)} placeholder="Search all parts in inventory: part # or name" aria-label="Search parts" />}
           {(tab === 'search' || tab === 'billable') && <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tab === 'billable' ? 'Filter: crystal, crown, 25-…' : 'Part # or name'} />}
           {pick ? (
             <div className="stack">
@@ -315,7 +326,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
                     </td>}
                   </tr>
                 </Fragment>))}
-                {!options.length && <tr><td className="msg">{tab === 'search' ? 'Type at least 2 characters.' : tab === 'billable' && !job.watch_ref ? 'Set the watch reference first.' : 'Nothing here.'}</td></tr>}
+                {!options.length && <tr><td className="msg">{tab === 'search' ? 'Type at least 2 characters.' : tab === 'in_ctr' && q.trim() ? 'No part matches.' : tab === 'billable' && !job.watch_ref ? 'Set the watch reference first.' : 'Nothing here.'}</td></tr>}
               </tbody>
             </table>
           )}
