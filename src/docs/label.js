@@ -1,5 +1,5 @@
 // Envelope / job-bag label (internal, never given to the client).
-// Half a letter sheet (Richard, 2026-11-27): a letter page with the label in the top half (8.5 × 5.5 in) and a dashed cut line,
+// Half a letter sheet (Richard, 2026-11-27): a letter page with the label in the top half (8.5 × 5.5 in) (no cut line since 2026-12-03),
 // so it prints the same size on any printer. Job #, client, watch, serial, then Services and Customer requests
 // (everything is shown: text shrinks to fit the label), intake date, class · service, estimated weeks.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
@@ -89,8 +89,6 @@ export async function makeBagLabel({ job, clientName, requests, parts = [] }) {
   const tags = [job.classification, job.service_type === 'Vintage analysis' ? 'Rolex Toronto' : job.service_type === 'Engraving' ? 'Engraving · Rolex Toronto' : job.service_type].filter(Boolean).join(' · ')
   page.drawText(tags, { x: R - reg.widthOfTextAtSize(tags, 11), y: FOOT, size: 11, font: reg })
 
-  // Cut line across the middle of the sheet
-  for (let x = 10; x < 602; x += 8) page.drawLine({ start: { x, y: 396 }, end: { x: x + 4, y: 396 }, thickness: 0.5, color: grey })
-  page.drawText('cut here', { x: 10, y: 386, size: 7, font: reg, color: grey })
+  // No cut line (Richard, 2026-12-03: removed)
   return new Blob([await pdf.save()], { type: 'application/pdf' })
 }
