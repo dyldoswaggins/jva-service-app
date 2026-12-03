@@ -27,7 +27,7 @@ export const docDate = (job, kind) => {
 const deliveryText = (job, weeks) => (job.delivery_weeks ? `approximately ${job.delivery_weeks} weeks`
   : job.lead_time ? String(job.lead_time).trim().replace(/^Approximately\b/, 'approximately')
   : weeks ? `approximately ${weeks} week${weeks === 1 ? '' : 's'}` : 'to be confirmed')
-const common = (job, client, kind, date) => ({ job, client, bill: savBill(client || {}), showDate: true, legalRefs: false, date: date || docDate(job, kind) })
+const common = (job, client, kind, date) => ({ job, client, bill: savBill(client || {}), showDate: true, legalRefs: false, dateFormat: 'mdy', date: date || docDate(job, kind) })
 
 // SAV estimate: p1 requests, analysis, Necessary Works + totals; p2 Option(s) + totals, Notes; p3 Client's Decision; legal notices.
 // Fill-in spots (blob.fields) for online signing: decision:necessary, decision:<key>, refuse, remarks, undersigned, date, signature.
