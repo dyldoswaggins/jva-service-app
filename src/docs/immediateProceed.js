@@ -66,7 +66,11 @@ export async function makeImmediateProceedRolex({ job, client, requests = [], co
 
   set('Retailer Name', 'J. Vair Anderson')
   set('Retailer Ref', job.edge_no)
-  set('Client Name', client?.name || '')
+  // Client's full name on one line (Richard, 2026-12-03): smaller type when it is longer than the box (down to 6 pt)
+  const clientName = String(client?.name || '').replace(/\s+/g, ' ').trim()
+  const nameBox = form.getTextField('Client Name').acroField.getWidgets()[0]?.getRectangle().width || 270
+  const nameW = font.widthOfTextAtSize(clientName, 10)
+  set('Client Name', clientName, nameW > nameBox - 6 ? Math.max(6, 10 * (nameBox - 6) / nameW) : 10)
   set('Serial N', job.serial || 'N/A')
   set('Model N', ref ? (ref.startsWith('M') ? ref : 'M' + ref) : 'N/A')
 

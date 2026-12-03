@@ -193,7 +193,9 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
     // Client Details: every field required (Richard, 2026-11-25)
     !job.edge_no.trim() && 'JVA Number',
     job.edge_no.trim() && !JOB_NO.test(job.edge_no.trim()) && 'a JVA Number in digits only, like 124595 (or 124595-001)',
-    !client.name.trim() && 'client name',
+    !client.name.trim() && 'client full name',
+    // Full name, first and last (Richard, 2026-12-03): it prints as Client Name on the Rolex Immediate Proceed and on every form
+    client.name.trim() && client.name.trim().split(/\s+/).length < 2 && "the client's full name (first and last)",
     !client.address1.trim() && 'address',
     !client.address2.trim() && 'city, province',
     !client.postal_code.trim() && 'postal code',
@@ -308,7 +310,7 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
         <h2><span>1</span>Client Details</h2>
         <div className="grid big">
           <label>JVA Number *<input value={job.edge_no} onChange={set('edge_no')} autoComplete="off" autoCapitalize="characters" placeholder="124595-001" required /></label>
-          <label>Name *<input value={client.name} onChange={e => setClient({ ...client, name: e.target.value })} autoComplete="off" required /></label>
+          <label>Full name *<input value={client.name} onChange={e => setClient({ ...client, name: e.target.value })} autoComplete="off" autoCapitalize="words" placeholder="First and last name" required /></label>
           <label>Address *<input value={client.address1} onChange={e => setClient({ ...client, address1: e.target.value })} autoComplete="off" required /></label>
           <label>City, province *<input value={client.address2} onChange={e => setClient({ ...client, address2: e.target.value })} autoComplete="off" placeholder="Calgary, AB" required /></label>
           <label>Postal code *<input value={client.postal_code} onChange={e => setClient({ ...client, postal_code: e.target.value })} autoComplete="off" autoCapitalize="characters" placeholder="T2P 4Z2" required /></label>

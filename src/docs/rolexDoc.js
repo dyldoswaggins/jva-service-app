@@ -87,7 +87,11 @@ export async function buildDocument({ title, job, client = {}, date = new Date()
     V.store.forEach((s, i) => text(s, L, V.storeYs ? V.storeYs[i] : V.storeTop - i * V.storeGap, { font: i ? f.reg : f.bold, size: V.storeSize }))
     const billX = V.billX
     text('Bill to/Deliver to', billX, V.storeTop, { font: f.bold, size: FS })
-    billText.forEach((s, i) => text(s, billX, V.billYs ? (V.billYs[i] ?? V.billYs[V.billYs.length - 1] - (i - V.billYs.length + 1) * 10) : V.storeTop - FS - 5 - i * (FS + 3), { size: V.billSize || FS }))
+    // Each Bill to line stays on one line (Richard, 2026-12-03: the client's full name): a line too long for the space
+    // up to the page margin (half an inch) is printed smaller to fit, down to 6 pt
+    const billMax = Math.max(R, 576) - billX
+    const billSize = s => { const n = V.billSize || FS, w = f.reg.widthOfTextAtSize(String(s ?? ''), n); return w > billMax ? Math.max(6, n * billMax / w) : n }
+    billText.forEach((s, i) => text(s, billX, V.billYs ? (V.billYs[i] ?? V.billYs[V.billYs.length - 1] - (i - V.billYs.length + 1) * 10) : V.storeTop - FS - 5 - i * (FS + 3), { size: billSize(s) }))
     if ((showDate ?? !bill) && !noRefs) text(day, billX, V.dateY, { size: V.billSize || FS })
     if (noRefs) {
       const by = (V.billYs ? V.billYs[V.billYs.length - 1] - Math.max(0, billText.length - V.billYs.length) * 10 : V.storeTop - 40) - 14
