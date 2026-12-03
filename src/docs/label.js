@@ -44,6 +44,7 @@ export async function makeBagLabel({ job, clientName, requests, parts = [] }) {
   const gold = rgb(0.45, 0.36, 0.2), grey = rgb(0.6, 0.6, 0.6)
   // Label area: top half of the sheet, 0.3 in in from the edges
   const X0 = 22, X1 = 590, TOP = 770, BOT = 418, W = X1 - X0
+  const FOOT = 792 - 9 * 72 / 2.54 // footer line: 9 cm from the top edge of the sheet (Richard, 2026-12-03; was the box bottom)
   const fit = (s, font, size, max) => { let t = String(s || ''); while (t && font.widthOfTextAtSize(t, size) > max) t = t.slice(0, -2) + '…'; return t }
   const d = new Date(job.intake_at || Date.now())
   const day = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
@@ -63,7 +64,7 @@ export async function makeBagLabel({ job, clientName, requests, parts = [] }) {
   const reqs = (requests || job.job_requests || []).map(r => (r.request || r) + (r.note && !isNoteRequest(r.request) && !/overhaul/i.test(r.request || '') ? ` (${r.note})` : ''))
   const notes = reqs.filter(isNoteRequest)
   const cols = [['Services', labelServices(job, parts)], ['Customer requests', [...reqs.filter(r => !isNoteRequest(r)), ...notes]]]
-  const colW = (IW - 20) / 2, top = TOP - 110, floor = BOT + 40
+  const colW = (IW - 20) / 2, top = TOP - 110, floor = FOOT + 24
   let size = 11, laid
   for (; ; size -= 0.5) {
     laid = cols.map(([, items]) => items.map(t => wrap(t, reg, size, colW - 10)))
@@ -83,9 +84,9 @@ export async function makeBagLabel({ job, clientName, requests, parts = [] }) {
   })
 
   // Footer: intake date, estimated weeks, class · service
-  page.drawText(`In ${day}${job.lead_time ? `   ·   ${job.lead_time}` : ''}`, { x: L, y: BOT + 16, size: 11, font: bold })
+  page.drawText(`In ${day}${job.lead_time ? `   ·   ${job.lead_time}` : ''}`, { x: L, y: FOOT, size: 11, font: bold })
   const tags = [job.classification, job.service_type === 'Vintage analysis' ? 'Rolex Toronto' : job.service_type === 'Engraving' ? 'Engraving · Rolex Toronto' : job.service_type].filter(Boolean).join(' · ')
-  page.drawText(tags, { x: R - reg.widthOfTextAtSize(tags, 11), y: BOT + 16, size: 11, font: reg })
+  page.drawText(tags, { x: R - reg.widthOfTextAtSize(tags, 11), y: FOOT, size: 11, font: reg })
 
   // Cut line across the middle of the sheet
   for (let x = 10; x < 602; x += 8) page.drawLine({ start: { x, y: 396 }, end: { x: x + 4, y: 396 }, thickness: 0.5, color: grey })
