@@ -11,6 +11,15 @@ import { useWatchmakers } from '../watchmakers.js'
 const one = x => (Array.isArray(x) ? x[0] : x) || null
 const GST = 0.05
 const svcByName = Object.fromEntries(SERVICES.map(s => [s.name, s]))
+// Part / detail choices for a line already on the sheet (Richard, 2026-12-03): the overhaul line offers the SAV
+// "Complete Overhaul Offer" details (Rolex CTR Modern / Classic / Vintage …), then the "Complete Overhaul" ones;
+// other lines, the details of the SAV service with the same name.
+const OVERHAUL_CHOICES = [...new Set([...svcByName['Complete Overhaul Offer'].details, ...svcByName['Complete Overhaul'].details])]
+const lineChoices = l => {
+  if (l.key === 'ctr') return OVERHAUL_CHOICES
+  const byLabel = SERVICES.find(s => s.name.toLowerCase() === String(l.label || '').trim().toLowerCase())
+  return byLabel?.details || []
+}
 const num = v => (v === '' || v == null ? null : Number(v))
 const tot = sub => ({ sub, gst: Math.round(sub * GST * 100) / 100, total: Math.round(sub * (1 + GST) * 100) / 100 })
 
@@ -115,7 +124,12 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
                 <span className="svc">{l.label}</span>
                 {ex ? <input key={`d:${l.key}:${l.subs?.join() || ''}`} defaultValue={(l.subs || []).join('. ')} placeholder="Optional detail" aria-label="Part or detail" onBlur={e => setDetail(l, e.target.value.trim())} />
                   : l.rolex ? <span className="det">{[...(l.subs || []), ...(l.parts || [])].join('. ')}</span>
-                  : <input key={`d:${l.key}:${[...(l.subs || []), ...(l.parts || [])].join()}`} className={l.detailEdited ? 'renamed' : ''} defaultValue={[...(l.subs || []), ...(l.parts || [])].join('. ')}
+                  : lineChoices(l).length
+                    ? <WeeksField key={`d:${l.key}:${[...(l.subs || []), ...(l.parts || [])].join()}`} initial={[...(l.subs || []), ...(l.parts || [])].join('. ')}
+                        options={lineChoices(l)} label="Show the part / detail choices" placeholder="Pick or type part…" className={l.detailEdited ? 'renamed' : ''}
+                        title={l.detailEdited ? `Renamed. Original: ${l.autoDetail || '(none)'}. Clear the box to go back.` : 'Pick or type the part / detail on the estimate'}
+                        onSave={v => renameDetail(l, v)} />
+                    : <input key={`d:${l.key}:${[...(l.subs || []), ...(l.parts || [])].join()}`} className={l.detailEdited ? 'renamed' : ''} defaultValue={[...(l.subs || []), ...(l.parts || [])].join('. ')}
                       placeholder={l.autoDetail || 'Optional detail'} aria-label="Part or detail" title={l.detailEdited ? `Renamed. Original: ${l.autoDetail || '(none)'}. Clear the box to go back.` : 'Rename the part / detail on the estimate (the part stays on the job)'}
                       onBlur={e => renameDetail(l, e.target.value.trim())} />}
                 <input type="number" step="0.01" min="0" aria-label="Client price" key={`p:${l.key}:${l.price ?? ''}`} defaultValue={l.price ?? ''} onBlur={e => setPrice(l, e.target.value)} />
