@@ -2,13 +2,13 @@
 // colour J.VAIR logo, 8.14 pt, same header as the post-audit receipt. Content: docs/rolex-customer-documents.md.
 // Lines come from src/docs/lines.js; wording and order from the SAV page.
 import { buildDocument } from './rolexDoc.js'
-import { EXCHANGE_NOTE, autoAnalysis, autoRequests, decidedLines, documentLines, sumLines } from './lines.js'
+import { EXCHANGE_NOTE, autoAnalysis, autoRequests, decidedLines, documentLines, ownWording, sumLines } from './lines.js'
 import { NO_OPTIONS, SERVICE_EMAIL } from '../savCatalog.js'
 
 const cap = s => String(s || '').replace(/^./, c => c.toUpperCase())
 // The Service Manager's own wording wins when typed on the job sheet (Richard, 2026-12-01, migration 051)
-const requestsOf = job => job.requests_text?.trim() || autoRequests(job)
-const analysisOf = job => job.analysis_text?.trim() || autoAnalysis(job)
+const requestsOf = job => ownWording(job.requests_text, autoRequests(job))?.trim() || autoRequests(job)
+const analysisOf = job => ownWording(job.analysis_text, autoAnalysis(job))?.trim() || autoAnalysis(job)
 const detailOf = l => [...(l.subs || []), ...(l.parts || [])].filter(Boolean).join('. ')
 const item = (d, l, o) => d.savItem({ label: l.label, price: l.price, detail: detailOf(l), ...o })
 const notesOf = notes => [EXCHANGE_NOTE, ...(notes || '').split(/\n/).map(x => x.trim()).filter(x => x && x !== EXCHANGE_NOTE && !/^This estimate is intended to inform/i.test(x))].join('\n')

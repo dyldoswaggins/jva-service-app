@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '../data.js'
 import { CONDITIONS, conditionText, money, termsFor } from '../rules.js'
-import { autoAnalysis, autoNotes, autoRequests, documentLines, sumLines } from '../docs/lines.js'
+import { autoAnalysis, autoNotes, autoRequests, documentLines, ownWording, sumLines } from '../docs/lines.js'
 import { CITIES, DELIVERY, DELIVERY_WEEKS, NOTES, PAYMENT_METHODS, PROVINCES, REQUESTS, ROLEX_DELIVERY, ROLEX_DUE, SERVICES } from '../savCatalog.js'
 import { WeeksField } from './WeeksBox.jsx'
 import { AssignSelect } from './Assign.jsx'
@@ -222,7 +222,8 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   const addReq = r => r && run(() => api.addRequest({ job_id: job.id, request: r, by_user: userId }), `Request added: ${r}`)
   const conds = findings
   const addCond = v => { if (!v) return; const [component, term] = v.split('|'); run(() => api.addCondition({ job_id: job.id, component, term, source: 'bench', state: 'confirmed', by_user: userId, confirmed_by: userId, confirmed_at: now() }), `${component} ${term.toLowerCase()} added`) }
-  const dropCond = c => run(() => api.updateCondition(c.id, { state: 'not_present', confirmed_by: userId, confirmed_at: now() }), `${c.component} ${c.term.toLowerCase()} removed`)
+  // Removing a finding removes every copy of it (the same finding can be saved twice: intake + bench)
+  const dropCond = c => run(() => Promise.all(conds.filter(x => x.component === c.component && x.term === c.term).map(x => api.updateCondition(x.id, { state: 'not_present', confirmed_by: userId, confirmed_at: now() }))), `${c.component} ${c.term.toLowerCase()} removed`)
   const waiting = (job.job_conditions || []).filter(c => c.state === 'to_confirm').length
 
   return (
@@ -290,7 +291,7 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
           </select>
         </div>
         <Wording job={job} field="analysis_text" auto={conds.length ? autoAnalysis(job) : ''} saveJob={saveJob} label="Watch analysis wording" placeholder="Nothing confirmed yet." />
-        {conds.length > 0 && <div className="chips small">{conds.map(c => <span key={c.id} className="chip">{c.component}: {c.term}<button type="button" className="x" aria-label={`Remove ${c.component} ${c.term}`} onClick={() => dropCond(c)}>×</button></span>)}</div>}
+        {conds.length > 0 && <div className="chips small">{conds.filter((c, i) => conds.findIndex(x => x.component === c.component && x.term === c.term) === i).map(c => <span key={c.id} className="chip">{c.component}: {c.term}<button type="button" className="x" aria-label={`Remove ${c.component} ${c.term}`} onClick={() => dropCond(c)}>×</button></span>)}</div>}
         {waiting > 0 && <p className="hint">{waiting} condition{waiting === 1 ? '' : 's'} noted at intake still to be confirmed by the watchmaker.</p>}
       </section>
 
@@ -393,7 +394,10 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
 // Editable wording box (Richard, 2026-12-01, migration 051): shows the automatic wording; typing your own replaces it on the
 // Estimate and Confirmation. "Reset" goes back to the automatic wording (which follows the requests / conditions again).
 function Wording({ job, field, auto, saveJob, label, placeholder = '' }) {
-  const own = job[field]
+  const own = ownWording(job[field], auto) // only-automatic wording (even with an old repeated word) = not edited
+  // Saved wording that is only the automatic one is cleared, so it can't come back as "Edited" when the findings change
+  const stale = job[field] != null && own == null
+  useEffect(() => { if (stale) saveJob(field, '') }, [stale]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = own ?? auto
   return (
     <div className="wording">

@@ -104,11 +104,12 @@ export const weeksUntil = iso => (iso ? Math.max(1, Math.round((new Date(iso + '
 export const maskSerial = s => (s ? '•••' + String(s).slice(-4) : '')
 // "Crystal scratched, Bezel dented (at 2)"
 // Grouped by part, note once: "Case scratched, dented (at 4 o'clock), Crystal chipped"
+// The same finding twice (intake + bench) is written once (Richard, 2026-12-03: "crystal chipped, chipped")
 export const conditionText = list => {
   const by = new Map()
   for (const x of list) {
     const g = by.get(x.component) || { terms: [], notes: new Set() }
-    g.terms.push(String(x.term).toLowerCase()); if (x.note) g.notes.add(x.note); by.set(x.component, g)
+    const t = String(x.term).toLowerCase(); if (!g.terms.includes(t)) g.terms.push(t); if (x.note) g.notes.add(x.note); by.set(x.component, g)
   }
   // Sentence case (Richard, 2026-12-01): only the first word keeps its capital ("Case scratched, bezel worn, train wheel bridge
   // scratched"); words in capitals (e.g. GMT) stay as they are

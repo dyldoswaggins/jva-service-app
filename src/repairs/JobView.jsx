@@ -78,7 +78,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     await api.updateRequest(r.id, { state: 'declined', reason: reason.trim() || null, reviewed_by: userId, reviewed_at: now() })
     setDeclining(null); setReason('')
   }, `"${r.request}" not included`)
-  const addFound = (component, term) => run(() =>
+  const addFound = (component, term) => current.some(c => c.component === component && c.term === term) ? setMsg(`${component} ${term.toLowerCase()} is already in the analysis.`) : run(() =>
     api.addCondition({ job_id: id, component, term, source: 'bench', state: 'confirmed', by_user: userId, confirmed_by: userId, confirmed_at: now() }),
   `${component} ${term.toLowerCase()} added`)
 

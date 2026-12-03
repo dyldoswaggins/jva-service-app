@@ -78,6 +78,10 @@ const requestList = job => (job.estimate_source === 'rolex' && job.rolex_estimat
   ? job.rolex_estimate.requests.split(/,\s*/) : (job.job_requests || []).map(r => r.request))
 // SAV: one line, "Perform complete overhaul, repair bracelet, replace crystal"
 export const autoRequests = job => requestList(job).map((r, i) => (i ? lowF(r) : capF(r))).join(', ')
+// The Service Manager's own wording (migration 051), or null when it is only the automatic wording, possibly with a
+// repeated word from before 2026-12-03 ("crystal chipped, chipped"): then the automatic wording is used again
+const normW = s => String(s ?? '').replace(/\b(\w+), \1\b/gi, '$1').trim()
+export const ownWording = (text, auto) => (text != null && String(text).trim() && normW(text) !== normW(auto) ? text : null)
 export const autoAnalysis = job => (job.estimate_source === 'rolex' && job.rolex_estimate?.analysis) || analysisText(job, conditionText) || 'No marks found.'
 
 // Optional work must be backed by a confirmed finding in the watch analysis (Dylan, 2026-11-09)
