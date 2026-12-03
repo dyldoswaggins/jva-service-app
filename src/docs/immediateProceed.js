@@ -9,6 +9,9 @@ import { conditionText } from '../rules.js'
 // Rolex's official offers, exactly as in the form's list (also the CTR prices offered at intake)
 // Customer request line that carries the associate's intake notes
 export const NOTES_PREFIX = 'Notes: '
+// The rep's comment on a Warranty intake (Richard, 2026-12-03): a request like Notes, printed with its label
+export const WARRANTY_PREFIX = 'Warranty comment: '
+export const isNoteRequest = r => String(r || '').startsWith(NOTES_PREFIX) || String(r || '').startsWith(WARRANTY_PREFIX)
 
 export const ROLEX_CO_OFFERS = {
   'CO - MODERN $840': 840, 'CO - MODERN $980': 980, 'CO - MODERN $1,190': 1190,
@@ -76,8 +79,8 @@ export async function makeImmediateProceedRolex({ job, client, requests = [], co
 
   // Interventions: the Rolex offer (list) + the client's other requests (two lines)
   const all = requests.map(r => r.request || r)
-  const notes = all.filter(r => r.startsWith(NOTES_PREFIX)).map(r => r.slice(NOTES_PREFIX.length))
-  const extra = all.filter(r => !r.startsWith(NOTES_PREFIX) && !/^Perform complete overhaul$|^Do not refinish|^Refinish case and bracelet$/i.test(r))
+  const notes = all.filter(isNoteRequest).map(r => (r.startsWith(NOTES_PREFIX) ? r.slice(NOTES_PREFIX.length) : r))
+  const extra = all.filter(r => !isNoteRequest(r) && !/^Perform complete overhaul$|^Do not refinish|^Refinish case and bracelet$/i.test(r))
   const dd = form.getDropdown('Dropdown1')
   if (offer && dd.getOptions().includes(offer)) { dd.select(offer); try { dd.setFontSize(10) } catch { /* keeps Rolex's setting */ } } else form.removeField(dd)
   const partText = parts.map(p => `${p.label}${Number(p.price) ? ` ${money(p.price).replace('.00', '')}` : ''}`)

@@ -4,7 +4,7 @@
 // (everything is shown: text shrinks to fit the label), intake date, class · service, estimated weeks.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { watchLine } from '../rules.js'
-import { NOTES_PREFIX } from './immediateProceed.js'
+import { isNoteRequest } from './immediateProceed.js'
 
 const money = n => '$' + Number(n || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.00$/, '')
 
@@ -60,9 +60,9 @@ export async function makeBagLabel({ job, clientName, requests, parts = [] }) {
   page.drawLine({ start: { x: L, y: TOP - 90 }, end: { x: R, y: TOP - 90 }, thickness: 0.6, color: grey })
 
   // Services (left) and Customer requests (right), shrinking until everything fits above the footer
-  const reqs = (requests || job.job_requests || []).map(r => (r.request || r) + (r.note && !String(r.request || '').startsWith(NOTES_PREFIX) && !/overhaul/i.test(r.request || '') ? ` (${r.note})` : ''))
-  const notes = reqs.filter(r => r.startsWith(NOTES_PREFIX))
-  const cols = [['Services', labelServices(job, parts)], ['Customer requests', [...reqs.filter(r => !r.startsWith(NOTES_PREFIX)), ...notes]]]
+  const reqs = (requests || job.job_requests || []).map(r => (r.request || r) + (r.note && !isNoteRequest(r.request) && !/overhaul/i.test(r.request || '') ? ` (${r.note})` : ''))
+  const notes = reqs.filter(isNoteRequest)
+  const cols = [['Services', labelServices(job, parts)], ['Customer requests', [...reqs.filter(r => !isNoteRequest(r)), ...notes]]]
   const colW = (IW - 20) / 2, top = TOP - 110, floor = BOT + 40
   let size = 11, laid
   for (; ; size -= 0.5) {

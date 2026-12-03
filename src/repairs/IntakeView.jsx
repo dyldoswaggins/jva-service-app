@@ -6,7 +6,7 @@ import { makeReceipt, makeVintageFee, mergePdfs, receiptFileName, vintageFeeFile
 import { ROLEX_CO_OFFERS, immediateProceedFileName, makeImmediateProceedRolex } from '../docs/immediateProceed.js'
 import { ENGRAVING_CASES, ENGRAVING_FONTS, engravingFileName, makeEngravingForm } from '../docs/engravingForm.js'
 import { compressPhoto } from '../photos.js'
-import { NOTES_PREFIX } from '../docs/immediateProceed.js'
+import { NOTES_PREFIX, WARRANTY_PREFIX } from '../docs/immediateProceed.js'
 import { referenceCatalog, stripM, suggestReferences } from '../rolexReferences.js'
 import { suggestDescriptions } from '../rolexDescriptions.js'
 import WeeksBox from './WeeksBox.jsx'
@@ -35,6 +35,7 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
   // Notes typed by the associate under Condition on arrival (Richard, 2026-11-25): printed under Customer Requests on the receipt
   // (and Vintage form) and under Watch Conditions and Client additional information on the Rolex Immediate Proceed
   const [notes, setNotes] = useState('')
+  const [warrantyNote, setWarrantyNote] = useState('') // rep's comment on a Warranty intake (Richard, 2026-12-03)
   // Parts and costs typed by the rep under Notes (Richard, 2026-11-27): added to the total before GST and to the Rolex Immediate
   // Proceed (interventions + total). Shown on the intake only; not saved as job lines.
   const [parts, setParts] = useState([{ p: '', c: '' }, { p: '', c: '' }, { p: '', c: '' }])
@@ -162,6 +163,7 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
     ...(engraving ? [{ request: ENGRAVING_REQUEST, note: [engr.text.trim() && `"${engr.text.trim()}"`, engr.font, engr.case, engr.position].filter(Boolean).join(' · ') }] : []),
     ...(polish ? [{ request: REQ.refinish, note: vintage ? '' : family }] : isCTR || vintage ? [{ request: REQ.noCase, note: '' }, { request: REQ.noBracelet, note: '' }] : []),
     ...reqs,
+    ...(job.service_type === 'Warranty' && warrantyNote.trim() ? [{ request: WARRANTY_PREFIX + warrantyNote.trim().replace(/\s+/g, ' '), note: '' }] : []),
     ...(notes.trim() ? [{ request: NOTES_PREFIX + notes.trim().replace(/\s+/g, ' '), note: '' }] : []),
   ]
 
@@ -400,10 +402,12 @@ export default function IntakeView({ models, actions, userId, onDone, standalone
           {SERVICE_TYPES.map(t => <button key={t} type="button" className="chip" aria-pressed={job.service_type === t} onClick={() => { setJob({ ...job, service_type: t }); if (t === 'Engraving') setPolish(false) }}>{t === 'CTR' ? 'Complete service' : t}</button>)}
         </div>}
         {job.service_type === 'Warranty' && (
-          // Warranty (Richard, 2026-12-02): two optional dates, purchase (warranty card) and last service (Service Guarantee)
+          // Warranty (Richard, 2026-12-02): two optional dates, purchase (warranty card) and last service (Service Guarantee);
+          // + Comment (Richard, 2026-12-03), saved as the request "Warranty comment: …" (receipt, Immediate Proceed, watchmaker)
           <div className="warranty-dates">
-            <label className="field">Date of purchase<input type="date" value={job.purchase_date || ''} onChange={e => setJob({ ...job, purchase_date: e.target.value })} /></label>
-            <label className="field">Date of last service (Service Guarantee)<input type="date" value={job.last_service_date || ''} onChange={e => setJob({ ...job, last_service_date: e.target.value })} /></label>
+            <label className="field">Date of purchase (optional)<input type="date" value={job.purchase_date || ''} onChange={e => setJob({ ...job, purchase_date: e.target.value })} /></label>
+            <label className="field">Date of last service (Service Guarantee) (optional)<input type="date" value={job.last_service_date || ''} onChange={e => setJob({ ...job, last_service_date: e.target.value })} /></label>
+            <label className="stackfield wide">Comment (optional)<textarea rows={2} value={warrantyNote} onChange={e => setWarrantyNote(e.target.value)} placeholder="Warranty card, proof of purchase, what the client reports…" /></label>
           </div>
         )}
         {engraving && (
