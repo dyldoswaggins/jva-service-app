@@ -392,7 +392,9 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     const stage = jobStage(job)
     // Next step button, big and solid, at the top (Now line) and the bottom of each step (Richard, 2026-11-28)
     // Timing & QC opens only once the assessment is sent to the service manager (Richard, 2026-11-28)
-    const locked = k => k === 'timing' && isPre(job) && !job.assessed_at
+    // except Partial and Quick Service: timing can be filled in any time, before parts are picked or the job is sent (Richard, 2026-12-03)
+    const timingAnytime = ['Partial', 'Quick Service'].includes(job.service_type)
+    const locked = k => k === 'timing' && !timingAnytime && isPre(job) && !job.assessed_at
     const nextBtn = next && next[0] !== 'records' ? (locked(next[0])
       ? <button type="button" className="btn solid wm-nextbtn" disabled title="Send to service manager first (step Parts)">Send to service manager first</button>
       : <button type="button" className="btn solid wm-nextbtn" onClick={() => { setTab(next[0]); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next: {next[1]} →</button>) : null
