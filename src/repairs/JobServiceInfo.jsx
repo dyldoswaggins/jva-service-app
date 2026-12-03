@@ -45,27 +45,40 @@ export default function JobServiceInfo({ job, can, userId, actions, onChange }) 
         <p className="flagline">Vintage: always serviced by Rolex Toronto (RCL). Watchmaker gathers the WSC information only (calibre, bracelet, serial, reference, condition); the Service Manager completes the WSC Declaration before shipping. Photos required.</p>
       )}
       {edit ? (
-        <div className="facts edit">
-          <div><dt>Class</dt><dd><select value={job.classification || ''} onChange={e => save('classification', e.target.value || null, 'Class')}>
-            <option value="" />{['Modern', 'Classic', 'Vintage'].map(x => <option key={x}>{x}</option>)}</select></dd></div>
-          <div><dt>Service</dt><dd>
-            <select value={job.service_type || ''} onChange={e => save('service_type', e.target.value, 'Service')}>{SERVICES.map(x => <option key={x} value={x}>{x === 'CTR' ? 'Complete service (CTR)' : x}</option>)}</select>
-            <input key={`t:${job.ctr_tier ?? ''}`} defaultValue={job.ctr_tier || ''} placeholder="Tier / offer" aria-label="Service tier" onBlur={e => save('ctr_tier', e.target.value.trim() || null, 'Tier')} />
-            <input key={`p:${job.ctr_price ?? ''}`} type="number" step="0.01" min="0" defaultValue={job.ctr_price ?? ''} placeholder="Price $" aria-label="Service price" onBlur={e => save('ctr_price', num(e.target.value), 'Service price')} />
-          </dd></div>
-          {job.classification === 'Vintage' && <div><dt>Analysis fee</dt><dd><input key={`v:${job.vintage_fee ?? ''}`} type="number" step="0.01" min="0" defaultValue={job.vintage_fee ?? ''} placeholder="$" aria-label="Analysis fee" onBlur={e => save('vintage_fee', num(e.target.value), 'Analysis fee')} /></dd></div>}
-          <div><dt>Polishing</dt><dd>
-            <select value={job.polish ? 'yes' : 'no'} onChange={e => save('polish', e.target.value === 'yes', 'Polishing')}><option value="no">No</option><option value="yes">Yes</option></select>
-            {job.polish && <>
-              <input key={`f:${job.polish_family ?? ''}`} defaultValue={job.polish_family || ''} placeholder="Line (e.g. Datejust)" aria-label="Polishing line" onBlur={e => save('polish_family', e.target.value.trim() || null, 'Polishing line')} />
-              <input key={`pp:${job.polish_price ?? ''}`} type="number" step="0.01" min="0" defaultValue={job.polish_price ?? ''} placeholder="Price $" aria-label="Polishing price" onBlur={e => save('polish_price', num(e.target.value), 'Polishing price')} />
-            </>}
-          </dd></div>
-          <div><dt>Quoted at intake</dt><dd>{total ? money(total) : '—'} · ready ~
-            <input type="date" key={`q:${job.eta_quoted ?? ''}`} defaultValue={job.eta_quoted || ''} aria-label="Quoted ready date" onChange={e => save('eta_quoted', e.target.value || null, 'Quoted date')} /></dd></div>
-          {job.classification !== 'Vintage' && job.service_type !== 'Engraving' && <div><dt>ETA now</dt><dd>
-            <input type="date" key={`e:${job.eta_override || 'auto'}`} defaultValue={job.eta_override || eta || ''} aria-label="ETA now" onChange={e => saveEta(e.target.value)} />
-            <span className="msg">{job.eta_override ? 'set by hand' : queue ? `queue: ${queue.ahead} ahead` : ''}</span></dd></div>}
+        // Laid out as cards, each box with its own small label (Richard, 2026-12-03: "make this look nice")
+        <div className="svcedit">
+          <div className="svccard">
+            <h4>Class</h4>
+            <label>Era<select value={job.classification || ''} onChange={e => save('classification', e.target.value || null, 'Class')}>
+              <option value="" />{['Modern', 'Classic', 'Vintage'].map(x => <option key={x}>{x}</option>)}</select></label>
+          </div>
+          <div className="svccard wide">
+            <h4>Service</h4>
+            <label>Type<select value={job.service_type || ''} onChange={e => save('service_type', e.target.value, 'Service')}>{SERVICES.map(x => <option key={x} value={x}>{x === 'CTR' ? 'Complete service (CTR)' : x}</option>)}</select></label>
+            <div className="row">
+              <label className="grow">Tier / offer<input key={`t:${job.ctr_tier ?? ''}`} defaultValue={job.ctr_tier || ''} title={job.ctr_tier || ''} placeholder="e.g. CO - Modern" onBlur={e => save('ctr_tier', e.target.value.trim() || null, 'Tier')} /></label>
+              <label className="money">Price<span className="dollar"><input key={`p:${job.ctr_price ?? ''}`} type="number" step="0.01" min="0" defaultValue={job.ctr_price ?? ''} onBlur={e => save('ctr_price', num(e.target.value), 'Service price')} /></span></label>
+            </div>
+            {job.classification === 'Vintage' && <label className="money">Analysis fee<span className="dollar"><input key={`v:${job.vintage_fee ?? ''}`} type="number" step="0.01" min="0" defaultValue={job.vintage_fee ?? ''} onBlur={e => save('vintage_fee', num(e.target.value), 'Analysis fee')} /></span></label>}
+          </div>
+          <div className="svccard wide">
+            <h4>Polishing</h4>
+            <div className="row">
+              <label>Refinish<select value={job.polish ? 'yes' : 'no'} onChange={e => save('polish', e.target.value === 'yes', 'Polishing')}><option value="no">No</option><option value="yes">Yes</option></select></label>
+              {job.polish && <label className="money">Price<span className="dollar"><input key={`pp:${job.polish_price ?? ''}`} type="number" step="0.01" min="0" defaultValue={job.polish_price ?? ''} onBlur={e => save('polish_price', num(e.target.value), 'Polishing price')} /></span></label>}
+            </div>
+            {job.polish && <label>Line<input key={`f:${job.polish_family ?? ''}`} defaultValue={job.polish_family || ''} title={job.polish_family || ''} placeholder="e.g. Datejust" onBlur={e => save('polish_family', e.target.value.trim() || null, 'Polishing line')} /></label>}
+          </div>
+          <div className="svccard">
+            <h4>Quoted at intake</h4>
+            <div className="total">{total ? money(total) : '—'}<span className="msg"> before tax</span></div>
+            <label>Ready by<input type="date" key={`q:${job.eta_quoted ?? ''}`} defaultValue={job.eta_quoted || ''} onChange={e => save('eta_quoted', e.target.value || null, 'Quoted date')} /></label>
+          </div>
+          {job.classification !== 'Vintage' && job.service_type !== 'Engraving' && <div className="svccard">
+            <h4>ETA now</h4>
+            <label>Ready by<input type="date" key={`e:${job.eta_override || 'auto'}`} defaultValue={job.eta_override || eta || ''} onChange={e => saveEta(e.target.value)} /></label>
+            <span className="msg">{job.eta_override ? 'Set by hand' : queue ? `Automatic · ${queue.ahead} ahead in the queue` : ''}</span>
+          </div>}
         </div>
       ) : (
       <div className="facts">
