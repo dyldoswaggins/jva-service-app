@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import PartRequests from './PartRequests.jsx'
 import { api } from '../data.js'
 import { ORDER_LIMIT, fitsModel, locStr, modelId, money, num, termsFor, isPre } from '../rules.js'
@@ -6,6 +6,8 @@ import { isBacked } from '../docs/lines.js'
 
 const KIND = { ctr_kit: 'CTR kit', in_ctr: 'In CTR', upgrade: 'Upgrade', billable: 'Billable' }
 const STATUS_LABEL = { often_changed: 'Often changed', keep_stock: 'Keep stock', upgrade: 'Systematic upgrade' }
+const CTR_ORDER = ['often_changed', 'keep_stock', 'upgrade']
+const byNo = (a, b) => String(a || '').localeCompare(String(b || ''), 'en', { numeric: true })
 // Which analysis component a billable part belongs to (by its subcategory)
 const COMPONENT_OF = {
   Crown: 'Crown', Crystals: 'Crystal', Bezels: 'Bezel', 'Case backs': 'Case back', Gaskets: 'Case', Pushers: 'Case',
@@ -24,6 +26,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
   const [showKit, setShowKit] = useState(true)
   const [qtyEdit, setQtyEdit] = useState({}) // line id → typed quantity
   const [msg, setMsg] = useState('')
+  const [ticked, setTicked] = useState({}) // In CTR: part id → option, added together
   const fam = familyOf(job.calibre)
   const lines = (job.job_parts || []).filter(l => l.state === 'active')
   const kitLines = lines.filter(l => l.kind === 'ctr_kit')
@@ -47,8 +50,10 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
   const confirmed = (job.job_conditions || []).filter(c => c.state === 'confirmed')
   const options = useMemo(() => {
     const P = id => allParts.get(id)
-    if (tab === 'in_ctr') return kit.filter(k => !k.auto && ['often_changed', 'keep_stock'].includes(k.status) && fitsCal(k) && P(k.part_id))
-      .map(k => ({ part: P(k.part_id), qty: k.qty, hint: STATUS_LABEL[k.status] + (k.note ? ` · ${k.note}` : '') }))
+    // In CTR (Richard, 2026-12-03): Often changed, then Keep stock, then Systematic upgrade; part numbers in numerical order within each
+    if (tab === 'in_ctr') return kit.filter(k => !k.auto && CTR_ORDER.includes(k.status) && fitsCal(k) && P(k.part_id))
+      .map(k => ({ part: P(k.part_id), qty: k.qty, status: k.status, kind: k.status === 'upgrade' ? 'upgrade' : 'in_ctr', hint: STATUS_LABEL[k.status] + (k.note ? ` · ${k.note}` : '') }))
+      .sort((a, b) => CTR_ORDER.indexOf(a.status) - CTR_ORDER.indexOf(b.status) || byNo(a.part.rmc, b.part.rmc))
     if (tab === 'upgrade') return kit.filter(k => k.status === 'upgrade' && fitsCal(k) && P(k.part_id))
       .map(k => ({ part: P(k.part_id), qty: k.qty, hint: k.note || 'Systematic upgrade' }))
     if (tab === 'billable') {
@@ -107,6 +112,16 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
       actions.say(`${pick.part.rmc} added`)
       setPick(null); onChange()
     } catch (e) { setMsg(e.message) }
+  }
+  // In CTR tick boxes (Richard, 2026-12-03): tick several parts, then add them all at once with the kit quantity
+  async function addTicked() {
+    setMsg('')
+    const list = Object.values(ticked)
+    try {
+      for (const o of list) await api.addJobPart({ jobId: job.id, partId: o.part.id, qty: Number(o.qty) || 1, kind: o.kind, source: 'dropdown', component: null, condition: null, required: null, reason: null })
+      actions.say(list.length === 1 ? `${list[0].part.rmc} added` : `${list.length} parts added`)
+      setTicked({}); onChange()
+    } catch (e) { setMsg(e.message); onChange() }
   }
   // Change a quantity (Richard, 2026-11-28): the line is removed (stock back if taken) and added again with the new quantity
   async function setQty(l, n) {
@@ -285,16 +300,24 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
           ) : (
             <table className="imp">
               <tbody>
-                {options.map(o => (
-                  <tr key={o.part.id} className="click" onClick={() => choose(o)}>
+                {options.map((o, i) => (<Fragment key={o.part.id}>
+                  {tab === 'in_ctr' && o.status !== options[i - 1]?.status && <tr key={'h' + o.status} className="grouphead"><td colSpan={6}>{STATUS_LABEL[o.status]}</td></tr>}
+                  <tr key={o.part.id} className="click" onClick={() => (tab === 'in_ctr' ? setTicked(t => { const x = { ...t }; if (x[o.part.id]) delete x[o.part.id]; else x[o.part.id] = o; return x }) : choose(o))}>
+                    {tab === 'in_ctr' && <td className="tick"><input type="checkbox" checked={!!ticked[o.part.id]} readOnly aria-label={'Tick ' + o.part.rmc} /></td>}
                     <td className="mono b">{o.part.rmc}</td><td className="d" title={o.part.name}>{o.part.name}</td><td className="msg">{o.hint}</td>
                     <td className="r">{o.part.qty ?? 0}{locStr(o.part) ? <span className="loc">{locStr(o.part)}</span> : ''}</td>
                     <td>{(o.part.qty ?? 0) < 1 ? <b className="tag warn">Order</b> : ''}</td>
                   </tr>
-                ))}
+                </Fragment>))}
                 {!options.length && <tr><td className="msg">{tab === 'search' ? 'Type at least 2 characters.' : tab === 'billable' && !job.watch_ref ? 'Set the watch reference first.' : 'Nothing here.'}</td></tr>}
               </tbody>
             </table>
+          )}
+          {tab === 'in_ctr' && !pick && (
+            <div className="actions">
+              <button type="button" className="btn solid" disabled={!Object.keys(ticked).length} onClick={addTicked}>Add {Object.keys(ticked).length || ''} ticked part{Object.keys(ticked).length === 1 ? '' : 's'}</button>
+              {Object.keys(ticked).length > 0 && <button type="button" className="btn" onClick={() => setTicked({})}>Clear ticks</button>}
+            </div>
           )}
         </div>
       )}

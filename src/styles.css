@@ -714,3 +714,7 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .facts.edit select, .facts.edit input { font-size: 14px; min-height: 34px; }
 .facts.edit input[type=number] { width: 96px; }
 .facts.edit input:not([type]) { flex: 1; min-width: 110px; }
+/* In CTR list: group headings + tick boxes (Richard, 2026-12-03) */
+table.imp tr.grouphead td { background: var(--band); color: var(--navy); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding-top: 6px; }
+table.imp td.tick { width: 34px; }
+table.imp td.tick input { width: 22px; height: 22px; cursor: pointer; accent-color: var(--gold); }
