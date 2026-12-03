@@ -108,21 +108,24 @@ export const LEAD_TIMES = [10, 15, 20] // business days
 export const weeksUntil = iso => (iso ? Math.max(1, Math.round((new Date(iso + 'T12:00:00') - new Date()) / (7 * 864e5))) : null)
 export const maskSerial = s => (s ? '•••' + String(s).slice(-4) : '')
 // "Crystal scratched, Bezel dented (at 2)"
-// Grouped by part, note once: "Case scratched, dented (at 4 o'clock), Crystal chipped"
+// One finding at a time, each with its part and its note
 // The same finding twice (intake + bench) is written once (Richard, 2026-12-03: "crystal chipped, chipped")
 // Watch analysis always in alphabetical order: part, then condition (Richard, 2026-12-03)
 const abc = (a, b) => String(a || '').localeCompare(String(b || ''), 'en', { sensitivity: 'base' })
 export const byPart = list => [...(list || [])].sort((a, b) => abc(a.component, b.component) || abc(a.term, b.term))
 export const conditionText = list => {
+  // Each finding names its part, with its own note right after it (Richard, 2026-12-03):
+  // "Case dented (Medium dings throughout), case scratched (Light scratches on lugs), crown scratched"
   const by = new Map()
   for (const x of byPart(list)) {
-    const g = by.get(x.component) || { terms: [], notes: new Set() }
-    const t = String(x.term).toLowerCase(); if (!g.terms.includes(t)) g.terms.push(t); if (x.note) g.notes.add(x.note); by.set(x.component, g)
+    const t = String(x.term).toLowerCase(), k = `${x.component}|${t}`
+    const g = by.get(k) || { c: x.component, t, notes: new Set() }
+    if (x.note) g.notes.add(x.note); by.set(k, g)
   }
   // Sentence case (Richard, 2026-12-01): only the first word keeps its capital ("Case scratched, bezel worn, train wheel bridge
   // scratched"); words in capitals (e.g. GMT) stay as they are
   const low = s => String(s).replace(/\b([A-Z])([a-z'’]*)\b/g, (_, a, b) => a.toLowerCase() + b)
-  return [...by].map(([c, g], i) => `${i ? low(c) : c} ${g.terms.join(', ')}${g.notes.size ? ` (${[...g.notes].join('; ')})` : ''}`).join(', ')
+  return [...by.values()].map((g, i) => `${i ? low(g.c) : g.c} ${g.t}${g.notes.size ? ` (${[...g.notes].join('; ')})` : ''}`).join(', ')
 }
 // Prompts the watchmaker must answer before the estimate goes out
 // (+1 until the WSR serial number check is done — Rolex: before any intervention / the estimate)
