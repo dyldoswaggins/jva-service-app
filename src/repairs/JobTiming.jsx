@@ -172,7 +172,7 @@ export function IntakeTiming({ job, can, userId, who, actions, onChange }) {
     <section className="panel">
       <div className="actions">
         <h3 className="grow">Intake timing analysis <span className="msg">(optional)</span></h3>
-        {can.bench && !s && <button type="button" className="btn" onClick={() => setS(last ? { ...last, pos: POSITIONS.map((_, i) => ({ r0: '', beat: '', a0: '', ...last.pos?.[i] })) } : blankIntake(job, who(userId)))}>{last ? 'Edit' : 'Enter timing'}</button>}
+        {can.bench && !s && <button type="button" className="btn solid" onClick={() => setS(last ? { ...last, pos: POSITIONS.map((_, i) => ({ r0: '', beat: '', a0: '', ...last.pos?.[i] })) } : blankIntake(job, who(userId)))}>{last ? 'Edit' : 'Enter timing'}</button>}
       </div>
       {!s && (last
         ? <p className="msg">Rate at 0 hr average {avg0(last) ?? '—'} s/d · {last.watchmaker || '—'} · {fmtTime(last.at)}</p>
