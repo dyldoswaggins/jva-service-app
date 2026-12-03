@@ -118,7 +118,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
     setMsg('')
     const list = Object.values(ticked)
     try {
-      for (const o of list) await api.addJobPart({ jobId: job.id, partId: o.part.id, qty: Number(o.qty) || 1, kind: o.kind, source: 'dropdown', component: null, condition: null, required: null, reason: null })
+      for (const o of list) await api.addJobPart({ jobId: job.id, partId: o.part.id, qty: Math.round(Number(o.qty)) || 1, kind: o.kind, source: 'dropdown', component: null, condition: null, required: null, reason: null })
       actions.say(list.length === 1 ? `${list[0].part.rmc} added` : `${list.length} parts added`)
       setTicked({}); onChange()
     } catch (e) { setMsg(e.message); onChange() }
@@ -301,12 +301,18 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
             <table className="imp">
               <tbody>
                 {options.map((o, i) => (<Fragment key={o.part.id}>
-                  {tab === 'in_ctr' && o.status !== options[i - 1]?.status && <tr key={'h' + o.status} className="grouphead"><td colSpan={6}>{STATUS_LABEL[o.status]}</td></tr>}
-                  <tr key={o.part.id} className="click" onClick={() => (tab === 'in_ctr' ? setTicked(t => { const x = { ...t }; if (x[o.part.id]) delete x[o.part.id]; else x[o.part.id] = o; return x }) : choose(o))}>
+                  {tab === 'in_ctr' && o.status !== options[i - 1]?.status && <tr key={'h' + o.status} className="grouphead"><td colSpan={7}>{STATUS_LABEL[o.status]}</td></tr>}
+                  <tr key={o.part.id} className="click" onClick={() => (tab === 'in_ctr' ? setTicked(t => { const x = { ...t }; if (x[o.part.id]) delete x[o.part.id]; else x[o.part.id] = { ...o, qty: o.qty || 1 }; return x }) : choose(o))}>
                     {tab === 'in_ctr' && <td className="tick"><input type="checkbox" checked={!!ticked[o.part.id]} readOnly aria-label={'Tick ' + o.part.rmc} /></td>}
                     <td className="mono b">{o.part.rmc}</td><td className="d" title={o.part.name}>{o.part.name}</td><td className="msg">{o.hint}</td>
                     <td className="r">{o.part.qty ?? 0}{locStr(o.part) ? <span className="loc">{locStr(o.part)}</span> : ''}</td>
                     <td>{(o.part.qty ?? 0) < 1 ? <b className="tag warn">Order</b> : ''}</td>
+                    {tab === 'in_ctr' && <td className="tickqty" onClick={e => e.stopPropagation()}>
+                      {/* Quantity to confirm once ticked (Richard, 2026-12-03): Jared's quantity filled in, change it if needed */}
+                      {ticked[o.part.id] && <label>Qty <input type="number" min="1" inputMode="numeric" value={ticked[o.part.id].qty ?? ''} aria-label={'Quantity ' + o.part.rmc}
+                        onChange={e => { const v = e.target.value; setTicked(t => ({ ...t, [o.part.id]: { ...t[o.part.id], qty: v } })) }} />
+                        {Number(ticked[o.part.id].qty) > (o.part.qty ?? 0) && <b className="tag warn">short · order</b>}</label>}
+                    </td>}
                   </tr>
                 </Fragment>))}
                 {!options.length && <tr><td className="msg">{tab === 'search' ? 'Type at least 2 characters.' : tab === 'billable' && !job.watch_ref ? 'Set the watch reference first.' : 'Nothing here.'}</td></tr>}
@@ -315,7 +321,7 @@ export default function JobParts({ job, allParts, models, can, userId, actions, 
           )}
           {tab === 'in_ctr' && !pick && (
             <div className="actions">
-              <button type="button" className="btn solid" disabled={!Object.keys(ticked).length} onClick={addTicked}>Add {Object.keys(ticked).length || ''} ticked part{Object.keys(ticked).length === 1 ? '' : 's'}</button>
+              <button type="button" className="btn solid" disabled={!Object.keys(ticked).length || Object.values(ticked).some(o => !(Math.round(Number(o.qty)) >= 1))} onClick={addTicked}>Add {Object.keys(ticked).length || ''} ticked part{Object.keys(ticked).length === 1 ? '' : 's'}</button>
               {Object.keys(ticked).length > 0 && <button type="button" className="btn" onClick={() => setTicked({})}>Clear ticks</button>}
             </div>
           )}
