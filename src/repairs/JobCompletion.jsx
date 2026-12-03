@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../data.js'
-import { finishBlockers, fmtDate, fmtTime } from '../rules.js'
+import { finishBlockers, fmtDate, fmtTime, serviceTimings } from '../rules.js'
 import { Handover } from './PickupView.jsx'
 
 // Workflow v2.1 steps 9–11 + the Overview's "SERVICE CHECKLIST (Service Advisor)" and "… OUT (AFTER SERVICE)" lines.
@@ -14,7 +14,7 @@ export default function JobCompletion({ job, can, userId, who, actions, onChange
   const docs = job.job_docs || []
   const has = k => docs.some(d => d.kind === k)
   const upload = l => docs.some(d => d.label === l)
-  const lastTiming = (job.timing || []).slice(-1)[0]
+  const lastTiming = serviceTimings(job).slice(-1)[0]
   const run = async (fields, done) => { setMsg(''); try { await api.updateJob(job.id, fields); if (done) actions.say(done); onChange() } catch (e) { setMsg(e.message) } }
   const tick = (k, label) => run({ [k]: job[k] ? null : new Date().toISOString() }, job[k] ? null : label)
   const notify = async (k, method) => {

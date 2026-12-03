@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../data.js'
-import { CONDITIONS, ROLEX_DIRECT, finishBlockers, jobStage, benchPrompts, isProvisional, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine, isPre, PRE } from '../rules.js'
+import { CONDITIONS, ROLEX_DIRECT, byPart, finishBlockers, jobStage, benchPrompts, isProvisional, braceletLine, conditionText, dialLine, fmtDate, fmtTime, openPrompts, termsFor, watchLine, isPre, PRE } from '../rules.js'
 import JobParts from './JobParts.jsx'
 import JobServiceInfo from './JobServiceInfo.jsx'
 import JobDocuments from './JobDocuments.jsx'
@@ -9,7 +9,7 @@ import JobAssessment from './JobAssessment.jsx'
 import { makeBagLabel } from '../docs/label.js'
 import JobUploads from './JobUploads.jsx'
 import JobOverview from './JobOverview.jsx'
-import JobTiming from './JobTiming.jsx'
+import JobTiming, { IntakeTiming } from './JobTiming.jsx'
 import JobCompletion from './JobCompletion.jsx'
 import JobContacts from './JobContacts.jsx'
 import JobValidation from './JobValidation.jsx'
@@ -61,7 +61,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   const pending = openPrompts(job)
   const toConfirm = conds.filter(c => c.state === 'to_confirm')
   const toReview = reqs.filter(r => r.state === 'to_review')
-  const current = conds.filter(c => c.state === 'confirmed')
+  const current = byPart(conds.filter(c => c.state === 'confirmed'))
   const canBench = can.bench
   const direct = ROLEX_DIRECT(job) // engraving: straight to Rolex Toronto, no assessment / estimate / bench
   const engrDoc = (job.job_docs || []).filter(d => d.kind === 'engraving_request').sort((a, b) => (a.at < b.at ? 1 : -1))[0]
@@ -266,6 +266,8 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
   )
   // ---- Rolex Timing Analysis (in-house services) ----
   const timing = job.classification !== 'Vintage' && !direct && <JobTiming job={job} can={mgr ? { ...can, bench: false } : can} userId={userId} who={who} actions={actions} onChange={load} />
+  // Optional Intake Timing Analysis, watchmaker's Assess step only (Richard, 2026-12-03)
+  const intakeTiming = job.classification !== 'Vintage' && !direct && <IntakeTiming job={job} can={can} userId={userId} who={who} actions={actions} onChange={load} />
   // ---- client details, estimate, decision, confirmation, invoice (Admin); part = all | client | estimate | confirmation | invoice ----
   const documents = (part, stepsOnly = false) => can.edit && (
     <JobDocuments key={part} part={part} stepsOnly={stepsOnly} job={job} allParts={allParts} userId={userId} actions={actions}
@@ -426,6 +428,7 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
           {/* Service overview (handling, exclusions, pre-cleaning, remarks) above the work, in Assess (Richard, 2026-11-28) */}
           {overview}
           {assessment}
+          {intakeTiming}
           {/* Send to service manager right under Necessary and optional work (Richard, 2026-12-02); also kept on the Parts step */}
           {(isPre(job) || away) && sendIt}
         </>}

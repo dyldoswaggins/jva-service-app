@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../data.js'
-import { fmtTime } from '../rules.js'
+import { fmtTime, intakeTimings, serviceTimings } from '../rules.js'
 import { makeTimingSheet } from '../docs/timingSheet.js'
 
 // Rolex TIMING ANALYSIS (Ref. E6220-11), entered by the watchmaker. Workshop + archive only (never given to the client).
@@ -63,7 +63,8 @@ function FinalQc({ job, can, userId, who, actions, onChange, passed }) {
 }
 
 export default function JobTiming({ job, can, userId, who, actions, onChange }) {
-  const sheets = job.timing || []
+  const all = job.timing || []
+  const sheets = serviceTimings(job) // intake checks (intake: true) are kept but are not service tests
   const last = sheets[sheets.length - 1]
   const [s, setS] = useState(null)
   const [msg, setMsg] = useState('')
@@ -77,7 +78,7 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
     const k = timingCalc(s)
     const sheet = { ...s, c1: pick(s.c1, k.c1), c2: pick(s.c2, k.c2), daily: pick(s.daily, k.daily), id: s.id || crypto.randomUUID(), at: new Date().toISOString(), by: userId }
     try {
-      await api.updateJob(job.id, { timing: s.id ? sheets.map(x => (x.id === s.id ? sheet : x)) : [...sheets, sheet] })
+      await api.updateJob(job.id, { timing: s.id ? all.map(x => (x.id === s.id ? sheet : x)) : [...all, sheet] })
       actions.say('Timing analysis saved'); setS(null); onChange()
     } catch (e) { setMsg(e.message) }
   }
@@ -138,6 +139,60 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
           </div>
           {msg && <p className="msg warn">{msg}</p>}
           <div className="actions"><button type="button" className="btn solid" onClick={save}>Save timing</button><button type="button" className="btn" onClick={() => { setS(null); setMsg('') }}>Cancel</button></div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// Intake Timing Analysis (Richard, 2026-12-03): optional, on the watchmaker's Assess step, before the job goes to the service manager.
+// Same header as the timing analysis; per position: rate at 0 hr, beat error, amplitude (Crown down and Dial up).
+// No 24 hr rates, criteria, 4-day observation or pass/fail. Saved in jobs.timing marked intake: true (not a service test).
+const blankIntake = (job, name) => ({ intake: true, watchmaker: name || '', calibre: job.calibre || '', repair: job.edge_no, movement_serial: job.movement_serial || '',
+  case_serial: job.serial || '', case_ref: job.watch_ref || '', pos: POSITIONS.map(() => ({ r0: '', beat: '', a0: '' })), v: 2 })
+
+export function IntakeTiming({ job, can, userId, who, actions, onChange }) {
+  const all = job.timing || []
+  const last = intakeTimings(job).slice(-1)[0]
+  const [s, setS] = useState(null)
+  const [msg, setMsg] = useState('')
+  const setPos = (i, k, v) => setS({ ...s, pos: s.pos.map((p, j) => (j === i ? { ...p, [k]: v } : p)) })
+  const inp = (v, on) => <input value={v ?? ''} onChange={e => on(e.target.value)} style={{ width: 64 }} inputMode="decimal" />
+  async function save() {
+    setMsg('')
+    const sheet = { ...s, id: s.id || crypto.randomUUID(), at: new Date().toISOString(), by: userId }
+    try {
+      await api.updateJob(job.id, { timing: s.id ? all.map(x => (x.id === s.id ? sheet : x)) : [...all, sheet] })
+      actions.say('Intake timing analysis saved'); setS(null); onChange()
+    } catch (e) { setMsg(e.message) }
+  }
+  const avg0 = sh => { const v = sh.pos.map(p => n(p.r0)).filter(x => x != null); return v.length ? r1(v.reduce((a, b) => a + b, 0) / v.length) : null }
+
+  return (
+    <section className="panel">
+      <div className="actions">
+        <h3 className="grow">Intake timing analysis <span className="msg">(optional)</span></h3>
+        {can.bench && !s && <button type="button" className="btn" onClick={() => setS(last ? { ...last, pos: POSITIONS.map((_, i) => ({ r0: '', beat: '', a0: '', ...last.pos?.[i] })) } : blankIntake(job, who(userId)))}>{last ? 'Edit' : 'Enter timing'}</button>}
+      </div>
+      {!s && (last
+        ? <p className="msg">Rate at 0 hr average {avg0(last) ?? '—'} s/d · {last.watchmaker || '—'} · {fmtTime(last.at)}</p>
+        : <p className="msg">Optional: the watch's timing as it came in, before the service.</p>)}
+      {s && (
+        <div className="stack timing">
+          <div className="grid">
+            {[['watchmaker', 'Watchmaker'], ['calibre', 'Calibre'], ['repair', 'Repair number'], ['movement_serial', 'Movement serial number'], ['case_serial', 'Case serial number'], ['case_ref', 'Case reference']].map(([k, l]) => (
+              <label key={k}>{l}<input value={s[k] ?? ''} onChange={e => setS({ ...s, [k]: e.target.value })} /></label>
+            ))}
+          </div>
+          <table className="imp">
+            <thead><tr><th>Position</th><th className="r">Rate at 0 hr</th><th className="r">Beat error</th><th className="r">Amplitude (°)</th></tr></thead>
+            <tbody>{POSITIONS.map((p, i) => (
+              <tr key={p}><td>{p}</td><td className="r">{inp(s.pos[i].r0, v => setPos(i, 'r0', v))}</td><td className="r">{inp(s.pos[i].beat, v => setPos(i, 'beat', v))}</td>
+                <td className="r">{AMP0.includes(p) ? inp(s.pos[i].a0, v => setPos(i, 'a0', v)) : ''}</td></tr>
+            ))}</tbody>
+          </table>
+          {msg && <p className="msg warn">{msg}</p>}
+          <div className="actions"><button type="button" className="btn solid" onClick={save}>Save intake timing</button><button type="button" className="btn" onClick={() => { setS(null); setMsg('') }}>Cancel</button></div>
         </div>
       )}
     </section>

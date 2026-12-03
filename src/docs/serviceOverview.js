@@ -5,7 +5,7 @@
 // #f4f2ee header rows (grey #6b6f6c headings), Service required as two tables side by side, item names bold, notes italic.
 // Made when the watchmaker taps "Send to service manager", filed on the job's Documents and emailed to the service manager.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import { CONDITIONS, money } from '../rules.js'
+import { CONDITIONS, byPart, money, serviceTimings } from '../rules.js'
 
 const W = 612, H = 792, L = 33.7, R = 578.2
 const hex = h => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
@@ -170,7 +170,7 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
   y = Math.min(b1, b2)
 
   // ---- Watch analysis: every item, condition terms, notes in italics ----
-  const confirmed = (job.job_conditions || []).filter(c => c.state === 'confirmed')
+  const confirmed = byPart((job.job_conditions || []).filter(c => c.state === 'confirmed'))
   section('Watch analysis'); y += 11.3
   y = table([{ x: 33.7, label: 'Item' }, { x: 186.7, label: 'Condition' }], 578.2,
     CONDITIONS.map(({ c }) => {
@@ -200,7 +200,7 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
 
   // ---- Service checklist (service advisor) ----
   const docs = new Set((job.job_docs || []).map(d => d.kind))
-  const lastTiming = (job.timing || []).slice(-1)[0]
+  const lastTiming = serviceTimings(job).slice(-1)[0]
   section('Service checklist (service advisor)', 8 * 15.2 + 10); y += 1
   const leftC = [['Receipt', true], ['Legal Notices', true, 1], ['Immediate proceed', job.service_type !== 'Engraving'], ['Rolex Vintage Analysis Fee', Number(job.vintage_fee) > 0],
     ['Estimate', docs.has('estimate')], ['Legal Notices', docs.has('estimate'), 1], ['Estimate signed (accepted / not)', !!job.estimate_decision], ['Estimate digital copy', docs.has('estimate')]]

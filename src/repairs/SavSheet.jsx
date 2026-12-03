@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../data.js'
-import { CONDITIONS, conditionText, money, termsFor } from '../rules.js'
+import { CONDITIONS, byPart, conditionText, money, termsFor } from '../rules.js'
 import { autoAnalysis, autoNotes, autoRequests, documentLines, ownWording, sumLines } from '../docs/lines.js'
 import { CITIES, DELIVERY, DELIVERY_WEEKS, NOTES, PAYMENT_METHODS, PROVINCES, REQUESTS, ROLEX_DELIVERY, ROLEX_DUE, SERVICES } from '../savCatalog.js'
 import { WeeksField } from './WeeksBox.jsx'
@@ -95,7 +95,7 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   }
   const putBack = l => run(() => setOv(l.key, null), `${l.label} put back`)
   const moveLine = (l, kind) => run(() => setOv(l.key, { ...(ov[l.key] || {}), kind, ok: undefined }), `${l.label} moved to ${kind === 'optional' ? 'Options' : 'Necessary works'}`)
-  const findings = (job.job_conditions || []).filter(c => c.state === 'confirmed')
+  const findings = byPart((job.job_conditions || []).filter(c => c.state === 'confirmed'))
   const addLine = () => {
     const a = adding, label = a.service.trim()
     if (!label) return setMsg('Pick or type the service.')

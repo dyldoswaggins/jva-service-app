@@ -54,7 +54,11 @@ export const ROLEX_DIRECT = j => j?.service_type === 'Engraving'
 export const PRE = ['Intake', 'Estimate Sent to Client']
 export const isPre = j => PRE.includes(j?.status)
 export const inStoreService = j => !(j?.classification === 'Vintage' || ROLEX_DIRECT(j) || j?.status === 'Sent to Rolex' || j?.estimate_source === 'rolex')
-export const timingPassed = j => (j?.timing || []).slice(-1)[0]?.result === 'pass'
+// jobs.timing holds the service timing tests and, marked intake: true, the optional Intake Timing Analysis (Richard, 2026-12-03).
+// Only service tests count for pass / QC / invoice.
+export const serviceTimings = j => (j?.timing || []).filter(s => !s.intake)
+export const intakeTimings = j => (j?.timing || []).filter(s => s.intake)
+export const timingPassed = j => serviceTimings(j).slice(-1)[0]?.result === 'pass'
 // Invoice, Done and Ready for pickup wait for a passed timing analysis and the final QC sign-off (Dylan, 2026-11-12)
 export const finishBlockers = j => inStoreService(j) ? [!timingPassed(j) && 'timing analysis passed', !j?.qc_at && 'final QC signed off'].filter(Boolean) : []
 export const ENGRAVING_REQUEST = 'Engraving by Rolex'
@@ -106,9 +110,12 @@ export const maskSerial = s => (s ? '•••' + String(s).slice(-4) : '')
 // "Crystal scratched, Bezel dented (at 2)"
 // Grouped by part, note once: "Case scratched, dented (at 4 o'clock), Crystal chipped"
 // The same finding twice (intake + bench) is written once (Richard, 2026-12-03: "crystal chipped, chipped")
+// Watch analysis always in alphabetical order: part, then condition (Richard, 2026-12-03)
+const abc = (a, b) => String(a || '').localeCompare(String(b || ''), 'en', { sensitivity: 'base' })
+export const byPart = list => [...(list || [])].sort((a, b) => abc(a.component, b.component) || abc(a.term, b.term))
 export const conditionText = list => {
   const by = new Map()
-  for (const x of list) {
+  for (const x of byPart(list)) {
     const g = by.get(x.component) || { terms: [], notes: new Set() }
     const t = String(x.term).toLowerCase(); if (!g.terms.includes(t)) g.terms.push(t); if (x.note) g.notes.add(x.note); by.set(x.component, g)
   }
