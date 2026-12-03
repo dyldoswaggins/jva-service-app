@@ -43,8 +43,9 @@ export async function makeBagLabel({ job, clientName, requests, parts = [] }) {
   const reg = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const gold = rgb(0.45, 0.36, 0.2), grey = rgb(0.6, 0.6, 0.6)
   // Label area: top half of the sheet, 0.3 in in from the edges
-  const X0 = 22, X1 = 590, TOP = 770, BOT = 418, W = X1 - X0
+  const X0 = 22, X1 = 590, TOP = 770, W = X1 - X0
   const FOOT = 792 - 9 * 72 / 2.54 // footer line: 9 cm from the top edge of the sheet (Richard, 2026-12-03; was the box bottom)
+  const BOT = FOOT - 72 / 2.54 // bottom border about 1 cm under the footer words (Richard, 2026-12-03; was 418, just above the cut line)
   const fit = (s, font, size, max) => { let t = String(s || ''); while (t && font.widthOfTextAtSize(t, size) > max) t = t.slice(0, -2) + '…'; return t }
   const d = new Date(job.intake_at || Date.now())
   const day = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
