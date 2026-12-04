@@ -69,7 +69,7 @@ async function stampEstimate(original: Uint8Array, fields: any, { refused, chose
     u.page.drawLine({ start: { x: u.x, y: u.y - 2 }, end: { x: u.x + u.w, y: u.y - 2 }, thickness: 0.5, color: black })
   }
   const dd = (n: number) => String(n).padStart(2, '0')
-  const d = at('date'); if (d) d.page.drawText(dateText || `${dd(when.getDate())}/${dd(when.getMonth() + 1)}/${when.getFullYear()}`, { x: d.x, y: d.y, size: 9, font: reg, color: black })
+  const d = at('date'); if (d) d.page.drawText(dateText || `${dd(when.getMonth() + 1)}/${dd(when.getDate())}/${when.getFullYear()}`, { x: d.x, y: d.y, size: 9, font: reg, color: black })
   const s = at('signature')
   if (s && sigPng) {
     const img = await pdf.embedPng(sigPng)
@@ -194,7 +194,8 @@ Deno.serve(async (req) => {
         const when = new Date();
         const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
         const audit = `Signed electronically by ${name} on ${mtTime(when)} (Mountain time) ${x.r.channel === "in_store" ? "in store on the J. Vair Anderson iPad" : `through a private link emailed to ${x.r.email}`} · IP ${ip || "unknown"}`;
-        const dateText = when.toLocaleDateString("en-GB", { timeZone: "America/Edmonton" });
+        // Every signed form dated MM/DD/YYYY (Richard, 2026-12-04)
+        const dateText = when.toLocaleDateString("en-US", { timeZone: "America/Edmonton", month: "2-digit", day: "2-digit", year: "numeric" });
         const signedIds: string[] = [], attachments: any[] = [];
         for (const d of docs) {
           const { data: orig } = await svc.storage.from("job-docs").download(d.file_path);
@@ -259,7 +260,7 @@ Deno.serve(async (req) => {
       const audit = `Signed electronically by ${name} on ${mtTime(when)} (Mountain time) ${x.r.channel === "in_store" ? "in store on the J. Vair Anderson iPad" : `through a private link emailed to ${x.r.email}`} · IP ${ip || "unknown"}`;
       const original = new Uint8Array(await orig.arrayBuffer());
       const bytes = x.doc.fields
-        ? await stampEstimate(original, x.doc.fields, { refused, chosen: [...chosen], name, sigPng, remarks, when, audit, dateText: when.toLocaleDateString("en-GB", { timeZone: "America/Edmonton" }) })
+        ? await stampEstimate(original, x.doc.fields, { refused, chosen: [...chosen], name, sigPng, remarks, when, audit, dateText: when.toLocaleDateString("en-US", { timeZone: "America/Edmonton", month: "2-digit", day: "2-digit", year: "numeric" }) }) // Estimate: MM/DD/YYYY
         : await signedPdf(original, { job: x.job, client: x.client, lines: { necessary: nec, optional: opt }, refused, chosen, name, sigPng, when, ip, channel: x.r.channel, email: x.r.email });
       const fileName = `JVA-${x.job.edge_no}-Estimate-signed.pdf`;
       const path = `${x.job.id}/${Date.now()}-${fileName}`;

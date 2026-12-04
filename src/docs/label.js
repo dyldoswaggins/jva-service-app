@@ -48,7 +48,7 @@ export async function makeBagLabel({ job, clientName, requests, parts = [] }) {
   const BOT = FOOT - 72 / 2.54 // bottom border about 1 cm under the footer words (Richard, 2026-12-03; was 418, just above the cut line)
   const fit = (s, font, size, max) => { let t = String(s || ''); while (t && font.widthOfTextAtSize(t, size) > max) t = t.slice(0, -2) + '…'; return t }
   const d = new Date(job.intake_at || Date.now())
-  const day = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+  const day = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}` // MM/DD/YYYY (Richard, 2026-12-04)
 
   page.drawRectangle({ x: X0, y: BOT, width: W, height: TOP - BOT, borderWidth: 0.8, borderColor: grey })
   const L = X0 + 18, R = X1 - 18, IW = R - L

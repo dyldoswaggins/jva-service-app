@@ -13,7 +13,13 @@ const DIM = hex('#565656'), INK = hex('#1d1f1e'), LABEL = hex('#191a1a'), HEAD =
 const GRID = hex('#d9d5cc'), BAND = hex('#f4f2ee'), UNDER = hex('#e6e2da')
 const SZ = 9.37, LINE = 13.5
 const COLS3 = [33.7, 219.7, 405.7], CW3 = 172.5
-const ymd = d => (d ? String(d).slice(0, 10) : '')
+// Dates MM/DD/YYYY (Richard, 2026-12-04), in local time (a plain date stays as it is)
+const ymd = v => {
+  if (!v) return ''
+  const s = String(v), d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + 'T12:00:00') : new Date(s)
+  if (isNaN(d)) return s
+  return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`
+}
 
 // Service required rows, as on the sample
 const LEFT = ['Crown & Tube', 'Crystal', 'Bezel', 'Barrel Bridge', 'Auto Upper Bridge', 'Winding Bridge', 'Train Wheel Bridge']

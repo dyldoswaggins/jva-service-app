@@ -37,7 +37,7 @@ export async function makeTimingSheet({ sheet: s }) {
   y -= 26; box(L + 180, y, 312, 26); t(L + 186, y + 15, 'Actual daily rate:', { font: bold, size: 9 }); t(L + 186, y + 5, '(average difference)', { size: 7.5, color: grey }); t(R - 70, y + 9, `${s.daily ?? ''}  s/d`, { size: 11 })
   y -= 34; let xx = L; ;['4', dmy(s.pr?.date), s.pr?.time, 'Power Reserve:', `${s.pr?.hours ?? ''}  hr`].forEach((val, i) => { const w = [40, 80, 60, 180, 132][i]; box(xx, y, w, 24); t(xx + 4, y + 8, val, { size: 10, font: i === 3 ? bold : reg }); xx += w })
   y -= 40; t(L, y, s.result === 'pass' ? 'PASSED' : s.result === 'fail' ? 'NOT PASSED' : '', { font: bold, size: 12, color: s.result === 'pass' ? rgb(0, 0.45, 0.15) : rgb(0.7, 0.1, 0.1) })
-  t(L + 100, y, `${s.watchmaker || ''}${s.at ? ' · ' + new Date(s.at).toLocaleDateString('en-GB') : ''}`, { size: 10 })
+  t(L + 100, y, `${s.watchmaker || ''}${s.at ? ' · ' + new Date(s.at).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : ''}`, { size: 10 })
   t(R - 70, 40, 'Ref. E6220-11', { size: 8, color: grey })
   return new Blob([await pdf.save()], { type: 'application/pdf' })
 }

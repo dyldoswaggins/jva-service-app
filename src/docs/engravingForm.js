@@ -34,7 +34,7 @@ export async function makeEngravingForm({ job, client, engraving, staffName, dat
   if (CASE_Y[engraving.case]) t('X', 437.5, CASE_Y[engraving.case] + 0.5, 10, bold)
   // "Authorized By" is signed by hand (the form says "Please sign"); the date is filled in
   void staffName
-  t(`${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`, 432, 149, 10)
+  t(`${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}/${date.getFullYear()}`, 432, 149, 10)
   return new Blob([await pdf.save()], { type: 'application/pdf' })
 }
 export const engravingFileName = job => `JVA-${job.edge_no}-Rolex-Engraving-Request.pdf`

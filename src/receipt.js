@@ -30,7 +30,8 @@ export async function makeReceipt({ job, client, requests, conditions, signature
 
 export const receiptFileName = job => `JVA-${job.edge_no}-Receipt.pdf`
 
-const dmy = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+// MM/DD/YYYY (Richard, 2026-12-04)
+const dmy = d => `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`
 export const VINTAGE_FOOTER = '409 - 3rd Street SW, Calgary | 403.266.1669 | jvairanderson.com | info@jvairanderson.com'
 
 // J. Vair "ROLEX Vintage Analysis Fee" form (Vintage watches only). Every word of "Vintage Analysis Fee Form - Editable_1.pdf"

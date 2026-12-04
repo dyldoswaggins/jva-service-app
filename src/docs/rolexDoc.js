@@ -36,7 +36,7 @@ const black = rgb(0, 0, 0), grey = rgb(0.35, 0.35, 0.35)
 
 // titleText: the title exactly as printed (default: title in capitals). bill: lines under "Bill to/Deliver to" (default from the client).
 // footer: one centred line at the bottom of every page.
-export async function buildDocument({ title, job, client = {}, date = new Date(), body, signaturePng, legal = true, variant = 'standard', titleText, bill, footer, showDate, legalRefs = true, pdfTitle, dateFormat = 'dmy' }) {
+export async function buildDocument({ title, job, client = {}, date = new Date(), body, signaturePng, legal = true, variant = 'standard', titleText, bill, footer, showDate, legalRefs = true, pdfTitle, dateFormat = 'mdy' }) /* every document MM/DD/YYYY (Richard, 2026-12-04) */ {
   const V = VARIANTS[variant] || VARIANTS.standard
   const { L, R, FS } = V
   const pdf = await PDFDocument.create()

@@ -20,7 +20,7 @@ export async function stampEstimate(original, fields, { refused, chosen, name, s
     u.page.drawLine({ start: { x: u.x, y: u.y - 2 }, end: { x: u.x + u.w, y: u.y - 2 }, thickness: 0.5, color: black })
   }
   const dd = n => String(n).padStart(2, '0')
-  const d = at('date'); if (d) d.page.drawText(dateText || `${dd(when.getDate())}/${dd(when.getMonth() + 1)}/${when.getFullYear()}`, { x: d.x, y: d.y, size: 9, font: reg, color: black })
+  const d = at('date'); if (d) d.page.drawText(dateText || `${dd(when.getMonth() + 1)}/${dd(when.getDate())}/${when.getFullYear()}`, { x: d.x, y: d.y, size: 9, font: reg, color: black })
   const s = at('signature')
   if (s && sigPng) {
     const img = await pdf.embedPng(sigPng)

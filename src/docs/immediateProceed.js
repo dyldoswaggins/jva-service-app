@@ -18,7 +18,8 @@ export const ROLEX_CO_OFFERS = {
   'CO - CLASSIC $1,250': 1250, 'CO - CLASSIC $1,530': 1530, 'CO - CLASSIC $1,810': 1810,
 }
 const money = n => '$' + Number(n || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const dmy = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+// MM/DD/YYYY on the Rolex Immediate Proceed (Richard, 2026-12-04)
+const mdy = d => `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`
 // Wrap text to a width, nothing dropped (a word longer than the line is split)
 function wrap(text, font, size, width = 390) {
   const out = []; let line = ''
@@ -99,7 +100,7 @@ export async function makeImmediateProceedRolex({ job, client, requests = [], co
   const base = (vintageFee != null ? Number(vintageFee) : Number(offerPrice) || 0) + (polish ? Number(polishPrice) || 0 : 0) +
     parts.reduce((s, p) => s + (Number(p.price) || 0), 0)
   set('Dollar Amount', money(includeAllowance && vintageFee == null ? Math.round(base * 115) / 100 : base).replace('$', ''), 10)
-  set('Date1', signaturePng ? dmy(date) : ''); set('Date2', dmy(date))
+  set('Date1', signaturePng ? mdy(date) : ''); set('Date2', mdy(date))
   set('Client Signature', ''); set('Retailer Signature', retailerSigPng ? '' : staffName ? `${staffName} · J. Vair Anderson` : '', 9)
   try { form.removeField(form.getButton('RESET FORM')) } catch { /* not present */ }
 
