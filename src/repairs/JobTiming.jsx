@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../data.js'
 import { fmtTime, intakeTimings, serviceTimings } from '../rules.js'
-import { makeTimingSheet } from '../docs/timingSheet.js'
+import { makeIntakeTimingSheet, makeTimingSheet } from '../docs/timingSheet.js'
 
 // Rolex TIMING ANALYSIS (Ref. E6220-11), entered by the watchmaker. Workshop + archive only (never given to the client).
 // 1st criterion = max − min of all rates; 2nd criterion = average rate at 0 hr; actual daily rate = average of the 4-day differences.
@@ -166,17 +166,35 @@ export function IntakeTiming({ job, can, userId, who, actions, onChange }) {
       actions.say('Intake timing analysis saved'); setS(null); onChange()
     } catch (e) { setMsg(e.message) }
   }
+  const printIntake = async () => window.open(URL.createObjectURL(await makeIntakeTimingSheet({ sheet: last })), '_blank')
   const avg0 = sh => { const v = sh.pos.map(p => n(p.r0)).filter(x => x != null); return v.length ? r1(v.reduce((a, b) => a + b, 0) / v.length) : null }
 
   return (
     <section className="panel">
       <div className="actions">
         <h3 className="grow">Intake timing analysis <span className="msg">(optional)</span></h3>
+        {!s && last && <button type="button" className="btn" onClick={printIntake}>Print</button>}
         {can.bench && !s && <button type="button" className="btn solid" onClick={() => setS(last ? { ...last, pos: POSITIONS.map((_, i) => ({ r0: '', beat: '', a0: '', ...last.pos?.[i] })) } : blankIntake(job, who(userId)))}>{last ? 'Edit' : 'Enter timing'}</button>}
       </div>
-      {!s && (last
-        ? <p className="msg">Rate at 0 hr average {avg0(last) ?? '—'} s/d · {last.watchmaker || '—'} · {fmtTime(last.at)}</p>
-        : <p className="msg">Optional: the watch's timing as it came in, before the service.</p>)}
+      {!s && !last && <p className="msg">Optional: the watch's timing as it came in, before the service.</p>}
+      {/* Once saved the results stay open, read only; Edit to change them, Print for the sheet (Richard, 2026-12-04) */}
+      {!s && last && (
+        <div className="stack timing">
+          <dl className="facts">
+            {[['watchmaker', 'Watchmaker'], ['calibre', 'Calibre'], ['repair', 'Repair number'], ['movement_serial', 'Movement serial number'], ['case_serial', 'Case serial number'], ['case_ref', 'Case reference']].map(([k, l]) => (
+              <div key={k}><dt>{l}</dt><dd>{last[k] || '—'}</dd></div>
+            ))}
+          </dl>
+          <table className="imp">
+            <thead><tr><th>Position</th><th className="r">Rate at 0 hr</th><th className="r">Beat error</th><th className="r">Amplitude (°)</th></tr></thead>
+            <tbody>{POSITIONS.map((p, i) => { const v = last.pos?.[i] || {}; return (
+              <tr key={p}><td>{p}</td><td className="r num">{v.r0 || '—'}</td><td className="r num">{v.beat || '—'}</td><td className="r num">{AMP0.includes(p) ? (v.a0 || '—') : ''}</td></tr>
+            ) })}
+            <tr><td><b>Average rate at 0 hr</b></td><td className="r num"><b>{avg0(last) ?? '—'}</b> s/d</td><td /><td /></tr></tbody>
+          </table>
+          <p className="msg">Saved {fmtTime(last.at)}</p>
+        </div>
+      )}
       {s && (
         <div className="stack timing">
           <div className="grid">

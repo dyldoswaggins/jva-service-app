@@ -10,7 +10,7 @@ export async function makeTimingSheet({ sheet: s }) {
   const L = 60, R = 552, black = rgb(0, 0, 0), grey = rgb(0.45, 0.45, 0.45)
   const t = (x, y, v, o = {}) => page.drawText(String(v ?? ''), { x, y, size: o.size || 10, font: o.font || reg, color: o.color || black })
   const box = (x, y, w, h) => page.drawRectangle({ x, y, width: w, height: h, borderWidth: 0.8, borderColor: black })
-  const dmy = d => (d ? d.split('-').reverse().join('/') : '')
+  const dmy = d => { if (!d) return ''; const [y, m, dd] = String(d).split('-'); return dd ? `${m}/${dd}/${y}` : d } // MM/DD/YYYY (Richard, 2026-12-04)
   t(L, 742, 'ROLEX', { font: bold, size: 16, color: rgb(0.1, 0.35, 0.2) }); t(390, 742, 'TIMING ANALYSIS', { size: 16, color: grey })
   // header
   let y = 690
@@ -39,5 +39,34 @@ export async function makeTimingSheet({ sheet: s }) {
   y -= 40; t(L, y, s.result === 'pass' ? 'PASSED' : s.result === 'fail' ? 'NOT PASSED' : '', { font: bold, size: 12, color: s.result === 'pass' ? rgb(0, 0.45, 0.15) : rgb(0.7, 0.1, 0.1) })
   t(L + 100, y, `${s.watchmaker || ''}${s.at ? ' · ' + new Date(s.at).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : ''}`, { size: 10 })
   t(R - 70, 40, 'Ref. E6220-11', { size: 8, color: grey })
+  return new Blob([await pdf.save()], { type: 'application/pdf' })
+}
+
+// Intake timing analysis (Richard, 2026-12-04): the optional check of the watch as it came in. Same header as the Rolex sheet,
+// then Position | Rate at 0 hr | Beat error | Amplitude (Crown down, Dial up), and the average rate at 0 hr. Workshop only.
+export async function makeIntakeTimingSheet({ sheet: s }) {
+  const pdf = await PDFDocument.create()
+  const page = pdf.addPage([612, 792])
+  const reg = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const L = 60, R = 552, black = rgb(0, 0, 0), grey = rgb(0.45, 0.45, 0.45)
+  const t = (x, y, v, o = {}) => page.drawText(String(v ?? ''), { x, y, size: o.size || 10, font: o.font || reg, color: o.color || black })
+  const box = (x, y, w, h) => page.drawRectangle({ x, y, width: w, height: h, borderWidth: 0.8, borderColor: black })
+  t(L, 742, 'J. VAIR ANDERSON', { font: bold, size: 14, color: rgb(0.61, 0.49, 0.25) }); t(330, 742, 'INTAKE TIMING ANALYSIS', { size: 16, color: grey })
+  t(L, 722, 'The watch as it came in, before the service.', { size: 9, color: grey })
+  let y = 690
+  ;[[['Watchmaker:', s.watchmaker], ['Calibre:', s.calibre]], [['Repair number:', s.repair], ['Movement serial number:', s.movement_serial]], [['Case serial number:', s.case_serial], ['Case reference:', s.case_ref]]]
+    .forEach(row => { box(L, y, R - L, 22); page.drawLine({ start: { x: 306, y }, end: { x: 306, y: y + 22 }, thickness: 0.8, color: black })
+      row.forEach(([k, v], i) => { const x = i ? 312 : L + 6; t(x, y + 7, k, { font: bold, size: 9 }); t(x + bold.widthOfTextAtSize(k, 9) + 6, y + 7, v) }); y -= 22 })
+  y -= 28
+  const cw = [150, 114, 114, 114]
+  let x = L; ['Position', 'Rate at 0 hr (s/d)', 'Beat error (ms)', 'Amplitude (°)'].forEach((h, i) => { box(x, y, cw[i], 24); t(x + 6, y + 9, h, { font: bold, size: 9 }); x += cw[i] })
+  POSITIONS.forEach((p, r) => { const v = (s.pos || [])[r] || {}; let xx = L; y -= 24
+    ;[p, v.r0, v.beat, AMP0.includes(p) ? v.a0 : ''].forEach((val, i) => { box(xx, y, cw[i], 24); t(xx + 6, y + 8, val, { size: i ? 11 : 9.5 }); xx += cw[i] }) })
+  const r0 = (s.pos || []).map(p => Number(String(p?.r0 ?? '').replace(',', '.'))).filter((v, i) => String((s.pos || [])[i]?.r0 ?? '').trim() !== '' && !isNaN(v))
+  y -= 24; box(L, y, R - L, 24); t(L + 6, y + 9, 'Average rate at 0 hr:', { font: bold, size: 9 })
+  t(L + 160, y + 8, r0.length ? `${Math.round((r0.reduce((a, b) => a + b, 0) / r0.length) * 10) / 10} s/d` : '—', { size: 11 })
+  y -= 34
+  t(L, y, `${s.watchmaker || ''}${s.at ? (s.watchmaker ? ' · ' : '') + new Date(s.at).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : ''}`, { size: 10 })
+  t(R - 80, 40, 'Workshop copy', { size: 8, color: grey })
   return new Blob([await pdf.save()], { type: 'application/pdf' })
 }
