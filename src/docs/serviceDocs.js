@@ -57,7 +57,8 @@ export async function buildEstimate({ job, client, allParts, notes, weeks, date,
       d.savBox('I accept the estimate', sumLines(necessary), { name: 'decision:necessary' })
       if (optional.length) {
         d.para('Option(s) (Tick accepted options)', { font: d.fonts.bold })
-        optional.forEach(l => d.savBox(l.label + (l.parts?.length ? ` (${l.parts[0]})` : ''), l.price, { name: `decision:${l.key}`, small: true }))
+        // Each option with its description after a dash (Richard, 2026-12-04): "Replace Crown - Crown with gasket …"
+        optional.forEach(l => d.savBox(l.label + (detailOf(l) ? ` - ${detailOf(l)}` : ''), l.price, { name: `decision:${l.key}`, small: true }))
       }
       d.gap(40)
       d.savBox('I refuse all work on estimate', null, { name: 'refuse' })

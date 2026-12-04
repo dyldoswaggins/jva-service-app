@@ -169,8 +169,10 @@ export async function buildDocument({ title, job, client = {}, date = new Date()
       page.drawRectangle({ x: L + 15, y: y - 1, width: 7.5, height: 7.5, borderWidth: 0.7, borderColor: black, borderRadius: 1 })
       if (name) mark(name, L + 16.2, y)
       if (checked) text('X', L + 16.2, y + 0.2, { font: f.bold, size: 7.5 })
-      text(caption, L + 42, y, { size: small ? FS * 0.8 : FS, font: small ? f.ital : f.reg })
-      if (price != null) right(money(price), R, y, { size: FS })
+      // Long captions wrap under themselves, clear of the price (option + description, Richard 2026-12-04)
+      const size = small ? FS * 0.8 : FS, font = small ? f.ital : f.reg, lines = wrap(caption, font, size, R - L - 42 - 70)
+      lines.forEach((ln, i) => { if (i) ensure(11); text(ln, L + 42, y, { size, font }); if (i < lines.length - 1) y -= size * 1.3 })
+      if (price != null) right(money(price), R, y + (lines.length - 1) * size * 1.3, { size: FS })
       y -= small ? 14 : 18
     },
     // { label, price, parts: ['24-704-0 crown with gasket 704 st'], subs: ['Clean case and bracelet'] }: "-" at 86, italic text at 92
