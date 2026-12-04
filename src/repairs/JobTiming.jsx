@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../data.js'
+import { RCL } from '../watchmakers.js'
 import { fmtTime, intakeTimings, serviceTimings } from '../rules.js'
 import { makeIntakeTimingSheet, makeTimingSheet } from '../docs/timingSheet.js'
 
@@ -27,6 +28,8 @@ export function timingCalc(s) {
     daily: diffs.length ? r1(diffs.reduce((a, b) => a + b, 0) / diffs.length) : null,
   }
 }
+// Watchmaker box pre-filled with the watchmaker the job is assigned to (Richard, 2026-12-04), else whoever is signed in
+const wmName = (job, fallback) => (job.assigned_to && job.assigned_to !== RCL ? job.assigned_to : fallback || '')
 const blank = (job, name) => ({ watchmaker: name || '', calibre: job.calibre || '', repair: job.edge_no, movement_serial: job.movement_serial || '',
   case_serial: job.serial || '', case_ref: job.watch_ref || '', pos: POSITIONS.map(() => ({ r24: '', a24: '', r0: '', a0: '' })),
   obs: OBS.map(() => ({ date: '', time: '', state: '', diff: '' })), pr: { date: '', time: '', position: '', hours: '' }, dailyAt: { date: '', time: '' }, result: '', c1: '', c2: '', daily: '', v: 2 })
@@ -91,8 +94,8 @@ export default function JobTiming({ job, can, userId, who, actions, onChange }) 
       <div className="actions">
         <h3 className="grow">Timing analysis</h3>
         {last && <button type="button" className="btn" onClick={() => print(last)}>Print</button>}
-        {can.bench && !s && <button type="button" className="btn solid" onClick={() => setS(last ? { ...normSheet(last), pr: { position: '', ...normSheet(last).pr } } : blank(job, who(userId)))}>{last ? 'Edit' : 'Enter timing'}</button>}
-        {can.bench && !s && last && <button type="button" className="btn" onClick={() => setS(blank(job, who(userId)))}>New test</button>}
+        {can.bench && !s && <button type="button" className="btn solid" onClick={() => setS(last ? { ...normSheet(last), watchmaker: last.watchmaker || wmName(job, who(userId)), pr: { position: '', ...normSheet(last).pr } } : blank(job, wmName(job, who(userId))))}>{last ? 'Edit' : 'Enter timing'}</button>}
+        {can.bench && !s && last && <button type="button" className="btn" onClick={() => setS(blank(job, wmName(job, who(userId))))}>New test</button>}
       </div>
       {!s && (last
         ? <p className="msg">{last.result === 'pass' ? '✓ Passed' : '✗ Not passed'} · 1st criterion {last.c1 ?? '—'} · 2nd {last.c2 ?? '—'} · daily rate {last.daily ?? '—'} s/d · power reserve {last.pr?.hours || '—'} h · {last.watchmaker} · {fmtTime(last.at)}{sheets.length > 1 ? ` · ${sheets.length} tests` : ''}</p>
@@ -174,7 +177,7 @@ export function IntakeTiming({ job, can, userId, who, actions, onChange }) {
       <div className="actions">
         <h3 className="grow">Intake timing analysis <span className="msg">(optional)</span></h3>
         {!s && last && <button type="button" className="btn" onClick={printIntake}>Print</button>}
-        {can.bench && !s && <button type="button" className="btn solid" onClick={() => setS(last ? { ...last, pos: POSITIONS.map((_, i) => ({ r0: '', beat: '', a0: '', ...last.pos?.[i] })) } : blankIntake(job, who(userId)))}>{last ? 'Edit' : 'Enter timing'}</button>}
+        {can.bench && !s && <button type="button" className="btn solid" onClick={() => setS(last ? { ...last, watchmaker: last.watchmaker || wmName(job, who(userId)), pos: POSITIONS.map((_, i) => ({ r0: '', beat: '', a0: '', ...last.pos?.[i] })) } : blankIntake(job, wmName(job, who(userId))))}>{last ? 'Edit' : 'Enter timing'}</button>}
       </div>
       {!s && !last && <p className="msg">Optional: the watch's timing as it came in, before the service.</p>}
       {/* Once saved the results stay open, read only; Edit to change them, Print for the sheet (Richard, 2026-12-04) */}
