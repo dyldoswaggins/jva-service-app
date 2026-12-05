@@ -9,6 +9,11 @@ export const HANDLING = ['Return old parts to client', 'Return old crown to clie
 // Services the watchmaker adds by hand (Richard, 2026-12-05): kept in jobs.handling as "Service — note"
 export const SEP = ' — '
 export const addedServices = job => (job.handling || []).filter(h => !HANDLING.includes(h)).map(h => { const i = h.indexOf(SEP); return i < 0 ? { raw: h, label: h, note: '' } : { raw: h, label: h.slice(0, i), note: h.slice(i + SEP.length) } })
+// The Service Manager's answer once the assessment is sent (Richard, 2026-12-05): added = an estimate line made from it
+// (extra_lines[].from_wm), declined = line_overrides['wmsvc:' + raw].declined, else waiting
+export const wmKey = a => 'wmsvc:' + a.raw
+export const serviceState = (job, a) => (job.extra_lines || []).some(x => x.from_wm === a.raw) ? 'added'
+  : (job.line_overrides || {})[wmKey(a)]?.declined ? 'declined' : 'waiting'
 export const EXCLUSIONS = ['Water resistance', 'Bracelet', 'Movement', 'Dial and hands', 'Case']
 
 export default function JobOverview({ job, can, userId, who, actions, onChange }) {
@@ -42,7 +47,8 @@ export default function JobOverview({ job, can, userId, who, actions, onChange }
         <div className="actions"><span className="msg grow">Services added by the watchmaker</span>
           {edit && !add && <button type="button" className="btn solid" onClick={() => setAdd({ label: '', note: '' })}>+ Service</button>}</div>
         {added.map(a => add?.raw === a.raw ? null : (
-          <div key={a.raw} className="svcaddedrow"><span><b>{a.label}</b>{a.note && <span className="msg"> · {a.note}</span>}</span>
+          <div key={a.raw} className="svcaddedrow"><span><b>{a.label}</b>{a.note && <span className="msg"> · {a.note}</span>}
+            {job.assessed_at && <span className={`tag${serviceState(job, a) === 'waiting' ? ' warn' : ''}`}>{{ added: '✓ Added to the estimate', declined: 'Not added by the service manager', waiting: 'Service manager to review' }[serviceState(job, a)]}</span>}</span>
             {edit && <span className="condnotebtns">
               <button type="button" className="btn" onClick={() => setAdd({ raw: a.raw, label: a.label, note: a.note })}>Change</button>
               <button type="button" className="btn" onClick={() => run({ handling: (job.handling || []).filter(h => h !== a.raw) }, `Service removed: ${a.label}`)}>Remove</button>
@@ -58,7 +64,7 @@ export default function JobOverview({ job, can, userId, who, actions, onChange }
             <div className="actions">
               <button type="button" className="btn solid" onClick={saveAdd}>{add.raw ? 'Save' : 'Add'}</button>
               <button type="button" className="btn" onClick={() => setAdd(null)}>Cancel</button>
-              <span className="msg">Workshop only: not priced, not on the estimate (use Necessary and optional work for that).</span>
+              <span className="msg">The service manager sees it once you send the assessment and decides whether it goes on the estimate.</span>
             </div>
           </div>
         )}

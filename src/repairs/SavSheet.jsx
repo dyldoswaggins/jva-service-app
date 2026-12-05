@@ -7,6 +7,7 @@ import { WeeksField } from './WeeksBox.jsx'
 import { AssignSelect } from './Assign.jsx'
 import WatchFields from './WatchFields.jsx'
 import { useWatchmakers } from '../watchmakers.js'
+import { addedServices, serviceState, wmKey } from './JobOverview.jsx'
 
 const one = x => (Array.isArray(x) ? x[0] : x) || null
 const GST = 0.05
@@ -95,6 +96,16 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   }
   const putBack = l => run(() => setOv(l.key, null), `${l.label} put back`)
   const moveLine = (l, kind) => run(() => setOv(l.key, { ...(ov[l.key] || {}), kind, ok: undefined }), `${l.label} moved to ${kind === 'optional' ? 'Options' : 'Necessary works'}`)
+  // Services the watchmaker added in the Service overview (Richard, 2026-12-05): shown once the assessment is sent;
+  // the Service Manager adds each to Necessary works (priced here) or leaves it off
+  const wmServices = job.assessed_at ? addedServices(job) : []
+  const [wmPrice, setWmPrice] = useState({})
+  const approveWm = a => run(() => api.updateJob(job.id, { extra_lines: [...extras, { id: crypto.randomUUID(), label: a.label, details: a.note || null, price: num(wmPrice[a.raw] ?? ''), kind: 'necessary', from_wm: a.raw }] }), `${a.label} added to Necessary works`)
+  const declineWm = a => run(() => setOv(wmKey(a), { declined: true }), `${a.label}: not added`)
+  const undoWm = a => run(async () => {
+    if (serviceState(job, a) === 'added') await api.updateJob(job.id, { extra_lines: extras.filter(x => x.from_wm !== a.raw) })
+    else await setOv(wmKey(a), null)
+  }, `${a.label}: back to review`)
   const findings = byPart((job.job_conditions || []).filter(c => c.state === 'confirmed'))
   const addLine = () => {
     const a = adding, label = a.service.trim()
@@ -294,6 +305,29 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
         {conds.length > 0 && <div className="chips small">{conds.filter((c, i) => conds.findIndex(x => x.component === c.component && x.term === c.term) === i).map(c => <span key={c.id} className="chip">{c.component}: {c.term}<button type="button" className="x" aria-label={`Remove ${c.component} ${c.term}`} onClick={() => dropCond(c)}>×</button></span>)}</div>}
         {waiting > 0 && <p className="hint">{waiting} condition{waiting === 1 ? '' : 's'} noted at intake still to be confirmed by the watchmaker.</p>}
       </section>
+
+      {wmServices.length > 0 && (
+        <section className="panel">
+          <h3>Services from the watchmaker</h3>
+          <p className="hint">Added by the watchmaker in the Service overview. Add each to Necessary works (price optional, editable on the line) or leave it off.</p>
+          {wmServices.map(a => {
+            const st = serviceState(job, a)
+            return (
+              <div key={a.raw} className="svcaddedrow">
+                <span><b>{a.label}</b>{a.note && <span className="msg"> · {a.note}</span>}
+                  {st !== 'waiting' && <span className="tag">{st === 'added' ? '✓ Added to Necessary works' : 'Not added'}</span>}</span>
+                {!job.estimate_decision && (st === 'waiting'
+                  ? <span className="condnotebtns">
+                      <input type="number" min="0" step="0.01" placeholder="$ price" style={{ width: 110 }} value={wmPrice[a.raw] ?? ''} onChange={e => setWmPrice({ ...wmPrice, [a.raw]: e.target.value })} />
+                      <button type="button" className="btn solid" onClick={() => approveWm(a)}>Add to estimate</button>
+                      <button type="button" className="btn" onClick={() => declineWm(a)}>Don't add</button>
+                    </span>
+                  : <button type="button" className="btn" onClick={() => undoWm(a)}>Undo</button>)}
+              </div>
+            )
+          })}
+        </section>
+      )}
 
       <section className="panel">
         <h3>Necessary works</h3>
