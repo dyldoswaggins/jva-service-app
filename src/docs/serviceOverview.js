@@ -6,6 +6,7 @@
 // Made when the watchmaker taps "Send to service manager", filed on the job's Documents and emailed to the service manager.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { CONDITIONS, byPart, money, serviceTimings } from '../rules.js'
+import { addedServices } from '../repairs/JobOverview.jsx'
 
 const W = 612, H = 792, L = 33.7, R = 578.2
 const hex = h => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
@@ -228,7 +229,8 @@ export async function makeServiceOverview({ job, clientName, submittedBy, partNa
     [['Movement serial number', ''], ['Service end date / completion', ymd(job.completed_at)], ['', '']],
   ])
   section('Remarks & observations')
-  const rl = wrap(job.remarks || '', reg, SZ, R - L - 18)
+  const svc = addedServices(job).map(a => a.label + (a.note ? ` (${a.note})` : ''))
+  const rl = wrap([svc.length ? `Services added: ${svc.join('; ')}.` : '', job.remarks || ''].filter(Boolean).join(' '), reg, SZ, R - L - 18)
   const bh = Math.max(43, Math.max(1, rl.length) * 13.5 + 18), bw = R - L, r = 3, bx = L, by = y + 12 - bh
   // rounded box, as on the sample (SVG path: y grows downward from the given origin)
   page.drawSvgPath(`M ${r} 0 H ${bw - r} Q ${bw} 0 ${bw} ${r} V ${bh - r} Q ${bw} ${bh} ${bw - r} ${bh} H ${r} Q 0 ${bh} 0 ${bh - r} V ${r} Q 0 0 ${r} 0 Z`, { x: bx, y: by + bh, borderColor: GRID, borderWidth: 0.75 })

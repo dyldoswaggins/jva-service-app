@@ -6,6 +6,9 @@ import { fmtTime } from '../rules.js'
 // pre-cleaning and remarks. The client's requests are shown alongside so the watchmaker always has them in front of them.
 export const HANDLING = ['Return old parts to client', 'Return old crown to client', 'Keep original parts', 'Keep original crown', 'Do not refinish case',
   'Do not refinish bracelet', 'Do not refinish case back', 'Do not open dial side', 'Change gaskets only']
+// Services the watchmaker adds by hand (Richard, 2026-12-05): kept in jobs.handling as "Service — note"
+export const SEP = ' — '
+export const addedServices = job => (job.handling || []).filter(h => !HANDLING.includes(h)).map(h => { const i = h.indexOf(SEP); return i < 0 ? { raw: h, label: h, note: '' } : { raw: h, label: h.slice(0, i), note: h.slice(i + SEP.length) } })
 export const EXCLUSIONS = ['Water resistance', 'Bracelet', 'Movement', 'Dial and hands', 'Case']
 
 export default function JobOverview({ job, can, userId, who, actions, onChange }) {
@@ -14,6 +17,16 @@ export default function JobOverview({ job, can, userId, who, actions, onChange }
   const run = async (fields, done) => { setMsg(''); try { await api.updateJob(job.id, fields); if (done) actions.say(done); onChange() } catch (e) { setMsg(e.message) } }
   const toggle = (k, v) => run({ [k]: (job[k] || []).includes(v) ? (job[k] || []).filter(x => x !== v) : [...(job[k] || []), v] })
   const reqs = job.job_requests || []
+  const [add, setAdd] = useState(null)
+  const added = addedServices(job)
+  const saveAdd = () => {
+    const label = add.label.trim(), note = add.note.trim()
+    if (!label) return setMsg('Type the service first.')
+    const raw = note ? label + SEP + note : label
+    if ((job.handling || []).includes(raw)) return setMsg('Already in the list.')
+    const list = add.raw ? (job.handling || []).map(h => h === add.raw ? raw : h) : [...(job.handling || []), raw]
+    setAdd(null); run({ handling: list }, add.raw ? 'Service changed' : `Service added: ${label}`)
+  }
 
   return (
     <section className="panel">
@@ -24,6 +37,31 @@ export default function JobOverview({ job, can, userId, who, actions, onChange }
       </div>
       <div className="chips small"><span className="msg">Special handling</span>
         {HANDLING.map(h => <button key={h} type="button" className="chip" aria-pressed={(job.handling || []).includes(h)} disabled={!edit} onClick={() => toggle('handling', h)}>{h}</button>)}
+      </div>
+      <div className="svcadded">
+        <div className="actions"><span className="msg grow">Services added by the watchmaker</span>
+          {edit && !add && <button type="button" className="btn solid" onClick={() => setAdd({ label: '', note: '' })}>+ Service</button>}</div>
+        {added.map(a => add?.raw === a.raw ? null : (
+          <div key={a.raw} className="svcaddedrow"><span><b>{a.label}</b>{a.note && <span className="msg"> · {a.note}</span>}</span>
+            {edit && <span className="condnotebtns">
+              <button type="button" className="btn" onClick={() => setAdd({ raw: a.raw, label: a.label, note: a.note })}>Change</button>
+              <button type="button" className="btn" onClick={() => run({ handling: (job.handling || []).filter(h => h !== a.raw) }, `Service removed: ${a.label}`)}>Remove</button>
+            </span>}
+          </div>))}
+        {!added.length && !add && <p className="msg">None yet.</p>}
+        {add && (
+          <div className="subpanel">
+            <div className="actions">
+              <input autoFocus value={add.label} onChange={e => setAdd({ ...add, label: e.target.value })} placeholder="Service, e.g. Clean and lubricate clasp" style={{ flex: 2, minWidth: 200 }} />
+              <input value={add.note} onChange={e => setAdd({ ...add, note: e.target.value })} onKeyDown={e => e.key === 'Enter' && saveAdd()} placeholder="Notes (optional)" style={{ flex: 3, minWidth: 200 }} />
+            </div>
+            <div className="actions">
+              <button type="button" className="btn solid" onClick={saveAdd}>{add.raw ? 'Save' : 'Add'}</button>
+              <button type="button" className="btn" onClick={() => setAdd(null)}>Cancel</button>
+              <span className="msg">Workshop only: not priced, not on the estimate (use Necessary and optional work for that).</span>
+            </div>
+          </div>
+        )}
       </div>
       <div className="chips small"><span className="msg">Guarantee exclusions</span>
         {EXCLUSIONS.map(x => <button key={x} type="button" className="chip" aria-pressed={(job.exclusions || []).includes(x)} disabled={!edit} onClick={() => toggle('exclusions', x)}>{x}</button>)}
