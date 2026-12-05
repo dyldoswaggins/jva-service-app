@@ -594,7 +594,11 @@ select.assign { border: 1px solid var(--wm); color: var(--wm); font-weight: 600;
 .condnotes h4 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .condnote { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 10px; align-items: center; }
 .condnote input { width: 100%; }
-@media (max-width: 640px) { .condnote { grid-template-columns: 1fr; gap: 4px; } }
+.condnoterow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.condnotebtns { display: flex; gap: 6px; }
+.condnotechange { grid-column: 1 / -1; align-items: center; padding: 6px 0 4px 12px; border-left: 3px solid var(--gold); }
+.condnotechange input { width: 180px; }
+@media (max-width: 640px) { .condnote { grid-template-columns: 1fr; gap: 4px; } .condnoterow { grid-template-columns: 1fr; } }
 /* Parts not in the list (Richard, 2026-11-28) */
 .partreq-rows { display: grid; gap: 6px; margin: 8px 0; }
 .partreq-head, .partreq-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(160px, 2fr) 72px 40px; gap: 8px; align-items: center; }

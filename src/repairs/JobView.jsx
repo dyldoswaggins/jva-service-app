@@ -82,6 +82,16 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
     api.addCondition({ job_id: id, component, term, source: 'bench', state: 'confirmed', by_user: userId, confirmed_by: userId, confirmed_at: now() }),
   `${component} ${term.toLowerCase()} added`)
 
+  // Notes list (Richard, 2026-12-05): the watchmaker can remove a finding or change its condition; every copy of it goes
+  const copiesOf = c => current.filter(x => x.component === c.component && x.term === c.term)
+  const dropFinding = c => run(() => Promise.all(copiesOf(c).map(x => api.updateCondition(x.id, { state: 'not_present', confirmed_by: userId, confirmed_at: now() }))),
+    `${c.component} ${c.term.toLowerCase()} removed`)
+  const changeFinding = (c, term) => current.some(x => x.component === c.component && x.term === term) ? setMsg(`${c.component} ${term.toLowerCase()} is already in the analysis.`) : run(async () => {
+    await api.addCondition({ job_id: id, component: c.component, term, note: c.note, source: 'bench', state: 'confirmed', replaces: c.id, by_user: userId, confirmed_by: userId, confirmed_at: now() })
+    await Promise.all(copiesOf(c).map(x => api.updateCondition(x.id, { state: 'not_present', confirmed_by: userId, confirmed_at: now() })))
+    setChanging(null)
+  }, `${c.component} changed to ${term.toLowerCase()}`)
+
   const setStatus = async s => {
     if (['Completed', 'Ready for Pickup', 'Picked up'].includes(s) && finishBlockers(job).length)
       return setMsg(`Not yet: ${finishBlockers(job).join(' and ')} first (Timing analysis panel).`)
@@ -217,13 +227,30 @@ export default function JobView({ id, receipt, statuses, can, actions, userId, w
       {current.length > 0 && (
         <div className="condnotes">
           <h4>Notes</h4>
-          {current.map(c => (
-            <label key={c.id} className="condnote"><span><b>{c.component}</b> {c.term}</span>
-              {canBench
-                ? <input key={`${c.id}:${c.note || ''}`} defaultValue={c.note || ''} placeholder="Note (where, how much…)"
-                  onBlur={e => { const v = e.target.value.trim(); if (v !== (c.note || '')) run(() => api.updateCondition(c.id, { note: v || null }), `Note saved: ${c.component} ${c.term.toLowerCase()}`) }} />
-                : <span className="msg">{c.note || '—'}</span>}
-            </label>
+          {current.filter((c, i) => current.findIndex(x => x.component === c.component && x.term === c.term) === i).map(c => (
+            <div key={c.id} className="condnoterow">
+              <label className="condnote"><span><b>{c.component}</b> {c.term}</span>
+                {canBench
+                  ? <input key={`${c.id}:${c.note || ''}`} defaultValue={c.note || ''} placeholder="Note (where, how much…)"
+                    onBlur={e => { const v = e.target.value.trim(); if (v !== (c.note || '')) run(() => api.updateCondition(c.id, { note: v || null }), `Note saved: ${c.component} ${c.term.toLowerCase()}`) }} />
+                  : <span className="msg">{c.note || '—'}</span>}
+              </label>
+              {canBench && (
+                <span className="condnotebtns">
+                  <button type="button" className="btn" onClick={() => setChanging(changing === 'n:' + c.id ? null : 'n:' + c.id)}>Change</button>
+                  <button type="button" className="btn" aria-label={`Remove ${c.component} ${c.term}`} onClick={() => dropFinding(c)}>Remove</button>
+                </span>
+              )}
+              {canBench && changing === 'n:' + c.id && (
+                <div className="chips condnotechange">
+                  <span className="msg">{c.component}: change to</span>
+                  {termsFor(c.component).filter(t => !current.some(x => x.component === c.component && x.term === t)).map(t =>
+                    <button key={t} type="button" className="chip" onClick={() => changeFinding(c, t)}>{t}</button>)}
+                  <input placeholder="Other condition" onKeyDown={e => { const v = e.target.value.trim(); if (e.key === 'Enter' && v) changeFinding(c, v) }} />
+                  <button type="button" className="btn" onClick={() => setChanging(null)}>Back</button>
+                </div>
+              )}
+            </div>
           ))}
         </div>
       )}
