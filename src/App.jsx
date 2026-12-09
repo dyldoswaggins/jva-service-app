@@ -168,6 +168,7 @@ function Workshop({ session, openRole }) {
       <span className="me">
         {me.name || me.email || session.user.email} · {role === 'view' ? 'View only' : role[0].toUpperCase() + role.slice(1)}
         {api.mode === 'demo' && <b className="tag warn">Demo</b>}
+        {role !== 'watchmaker' && <a className="btn" href="https://jva-appraisals.netlify.app" target="_blank" rel="noopener">Appraisals ↗</a>}
         {api.mode !== 'demo' && !openRole && <ChangePassword actions={actions} />}
         <button className="btn" onClick={signOut}>{openRole ? 'Switch role' : 'Sign out'}</button>
       </span>
