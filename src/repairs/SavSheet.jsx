@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../data.js'
-import { CONDITIONS, byPart, conditionText, money, termsFor } from '../rules.js'
+import { CONDITIONS, JOB_NO, byPart, conditionText, money, termsFor } from '../rules.js'
 import { autoAnalysis, autoNotes, autoRequests, documentLines, ownWording, sumLines } from '../docs/lines.js'
 import { CITIES, DELIVERY, DELIVERY_WEEKS, NOTES, PAYMENT_METHODS, PROVINCES, REQUESTS, ROLEX_DELIVERY, ROLEX_DUE, SERVICES } from '../savCatalog.js'
 import { WeeksField } from './WeeksBox.jsx'
@@ -53,6 +53,16 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
   const saveJob = (k, v) => { const val = v === '' ? null : v; if ((job[k] ?? null) === val) return; run(() => api.updateJob(job.id, { [k]: val })) }
   const saveClient = (k, v) => { if ((client0?.[k] ?? '') === (v ?? '')) return; run(() => api.saveJobClient(job.id, { [k]: v || null }, !!client0)) }
   // Inputs that save on blur; the key makes them show the saved value after a reload
+  // Our Ref # (the job number) editable (Richard, 2026-12-09): same format check as the intake; Undo puts the old number back
+  const saveRef = async (input) => {
+    const v = input.value.trim(), old = job.edge_no
+    if (v === old) return
+    if (!JOB_NO.test(v)) { input.value = old; return setMsg('Our Ref # must be the JVA Number in digits, like 124595 or 124595-001.') }
+    setMsg('')
+    try { await api.updateJob(job.id, { edge_no: v }); await onChange() }
+    catch (e) { input.value = old; return setMsg(/duplicate|unique/i.test(e.message) ? `Another job already has the number ${v}.` : e.message) }
+    actions.say(`Job ${old} is now ${v}. Reprint the bag label.`, () => run(() => api.updateJob(job.id, { edge_no: old }), `Back to ${old}`))
+  }
   const J = (k, p = {}) => <input key={`${k}:${job[k] ?? ''}`} defaultValue={job[k] ?? ''} onBlur={e => saveJob(k, e.target.value.trim())} {...p} />
   const C = (k, p = {}) => <input key={`c-${k}:${client0?.[k] ?? ''}`} defaultValue={client0?.[k] ?? ''} onBlur={e => saveClient(k, e.target.value.trim())} {...p} />
   const sel = (value, list, onPick, first = '') => (
@@ -244,7 +254,7 @@ export default function SavSheet({ job, allParts, userId, who, actions, onChange
       <section className="panel">
         <h3>Job</h3>
         <div className="grid">
-          <label>Our Ref #<span className="val mono">{job.edge_no}</span></label>
+          <label>Our Ref #<input key={`edge:${job.edge_no}`} className="mono" defaultValue={job.edge_no} inputMode="numeric" onBlur={e => saveRef(e.target)} onKeyDown={e => e.key === 'Enter' && e.target.blur()} /></label>
           <label>Estimate date{J('estimate_date', { type: 'date' })}</label>
           <label>Status{statusSelect}</label>
           <label>Taken in by<span className="val">{job.intake_staff_name || who(job.intake_by) || '—'}</span></label>
