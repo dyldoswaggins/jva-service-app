@@ -6,6 +6,7 @@ export const ROLES = [
   { role: 'watchmaker', title: 'Watchmaker', hint: 'Watchmaker dashboard: assessment, parts, timing, bench queue' },
   { role: 'sales', title: 'Sales', hint: 'Client intake on the iPad, and pickup' },
 ]
+export const APPRAISALS_URL = 'https://jva-appraisals.netlify.app'
 export const roleTitle = r => ROLES.find(x => x.role === r)?.title || 'View only'
 
 export default function RolePicker({ onSignIn }) {
@@ -21,6 +22,10 @@ export default function RolePicker({ onSignIn }) {
             <span className="card-title">{r.title}</span><span className="msg">{r.hint}</span>
           </button>
         ))}
+        {/* Appraisals is its own app (jva-appraisals.netlify.app, own staff sign-in) — Dylan 2026-12-09 */}
+        <a className="card" href={APPRAISALS_URL}>
+          <span className="card-title">Appraisals</span><span className="msg">Insurance appraisals for watches and jewellery</span>
+        </a>
       </div>
       {onSignIn && <p className="msg center"><button type="button" className="link" onClick={onSignIn}>Staff sign-in</button></p>}
     </div>
