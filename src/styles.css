@@ -785,3 +785,16 @@ table.imp td.tickqty input { width: 64px; min-height: 32px; font-size: 15px; fon
 @media (max-width: 800px) { .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cgrid > .cf[style] { grid-column: 1 / -1 !important; } }
 
 .consign-send { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 12px 14px; }
+/* Consignment: bigger, clearer text (Richard, 2026-12-10) */
+.consign .consign-head h2 { font-size: 24px; }
+.consign-box legend { font-size: 16px; letter-spacing: .07em; }
+.cf > span:first-child { font-size: 15px; font-weight: 700; color: var(--fg); }
+.cf input, .cf textarea { font-size: 17px; min-height: 44px; font-weight: 500; }
+.cf-money i { font-size: 17px; }
+.consign-note { font-size: 15px; color: var(--fg); }
+.consign-sig .msg, .consign-foot .msg, .consign-send .msg { font-size: 15px; }
+.consign-email input { font-size: 17px; min-height: 44px; }
+.consign .btn { font-size: 15px; }
+.consign-list th { font-size: 14px; color: var(--fg); }
+.consign-list td { font-size: 16px; }
+.consign-tools input[type=search] { font-size: 17px; min-height: 44px; }
