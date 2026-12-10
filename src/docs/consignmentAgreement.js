@@ -86,7 +86,7 @@ export async function makeAgreementPdf(d = {}) {
   field(p1, 'Receipt #:', d.edge_no, L, 268, 565)
   let y = 535
   y = para(p1, A.intro, y) - 9
-  for (const c of A.clauses(d.commission_rate)) y = para(p1, c, y) - 9
+  for (const c of A.clauses(d.commission_rate || A.defaultRate)) y = para(p1, c, y) - 9
   y = para(p1, A.confirm, y) - 16
   await sigLine(p1, "Customer's Signature:", d.customer_sig, y)
   y -= 52

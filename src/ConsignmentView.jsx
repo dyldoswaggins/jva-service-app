@@ -213,7 +213,14 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
         <legend>Terms and conditions</legend>
         <div className="consign-terms">
           <p>{CONSIGN_AGREEMENT.intro}</p>
-          {CONSIGN_AGREEMENT.clauses(d.commission_rate).map(c => <p key={c.slice(0, 3)}>{c}</p>)}
+          {CONSIGN_AGREEMENT.clauses('\u0000').map(c => {
+            // Clause 5: the commission fee is a box right in the sentence, 25 % by default, editable (Richard, 2026-12-10)
+            if (!c.includes('\u0000')) return <p key={c.slice(0, 3)}>{c}</p>
+            const [before, after] = c.split('\u0000')
+            return <p key={c.slice(0, 3)}>{before}<input className="consign-rate" inputMode="decimal" aria-label="Commission fee (%)" value={d.commission_rate ?? ''}
+              placeholder={CONSIGN_AGREEMENT.defaultRate} onChange={e => set('commission_rate', e.target.value.replace(/[^\d.]/g, ''))} onBlur={commit}
+              onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />{after}</p>
+          })}
           <p>{CONSIGN_AGREEMENT.confirm}</p>
         </div>
         <div className="cgrid">{SigBox({ id: 'customer_sig', label: "Customer's signature", value: d.customer_sig, onSet: v => setNow('customer_sig', v) })}</div>
