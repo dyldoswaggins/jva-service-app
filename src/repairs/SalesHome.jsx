@@ -5,6 +5,7 @@ import { ChangePassword } from '../SignIn.jsx'
 import { makeBagLabel } from '../docs/label.js'
 import PickupView from './PickupView.jsx'
 import SignPage from './SignPage.jsx'
+import ConsignmentView from '../ConsignmentView.jsx'
 
 // What a Sales associate sees: the client-facing intake, then the receipt — nothing else in the app.
 const listWords = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || '')
@@ -13,7 +14,7 @@ export default function SalesHome({ models, actions, userId, me, onSignOut }) {
   const [done, setDone] = useState(null) // { pdf, doc, job }
   const [key, setKey] = useState(0)
   const [msg, setMsg] = useState('')
-  const [view, setView] = useState('intake') // intake | pickup
+  const [view, setView] = useState(() => { try { const v = localStorage.getItem('jva.salesView'); localStorage.removeItem('jva.salesView'); return v === 'consignment' ? v : 'intake' } catch { return 'intake' } }) // intake | pickup | consignment
   const [signing, setSigning] = useState(null) // token: the client signs the emailed forms on this iPad instead
   // After an intake, three steps are required (Richard, 2026-11-25): print the documents, print the bag label, email the service
   // manager. Leaving with "Next client" or "Sign out" before all three shows a warning first.
@@ -52,11 +53,12 @@ export default function SalesHome({ models, actions, userId, me, onSignOut }) {
         <span className="views">
           <button type="button" aria-pressed={view === 'intake'} onClick={() => setView('intake')}>Take in a watch</button>
           <button type="button" aria-pressed={view === 'pickup'} onClick={() => setView('pickup')}>Pickup</button>
+          <button type="button" aria-pressed={view === 'consignment'} onClick={() => setView('consignment')}>Consignment</button>
         </span>
         {api.mode !== 'demo' && me.id && <ChangePassword actions={actions} />}
         <button type="button" className="btn" onClick={() => (done ? leave('signout') : onSignOut())}>{me.id ? 'Sign out' : 'Switch role'}</button>
       </div>
-      {signing ? <SignPage token={signing} onClose={() => setSigning(null)} /> : view === 'pickup' ? <PickupView actions={actions} /> : done ? (
+      {signing ? <SignPage token={signing} onClose={() => setSigning(null)} /> : view === 'pickup' ? <PickupView actions={actions} /> : view === 'consignment' ? <ConsignmentView actions={actions} /> : done ? (
         <div className="intake client">
           <header className="welcome">
             <img src="/jva-emblem.svg" alt="" className="emblem" />

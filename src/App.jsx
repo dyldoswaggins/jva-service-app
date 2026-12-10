@@ -10,6 +10,7 @@ import InventoryView from './parts/InventoryView.jsx'
 import SignIn, { ChangePassword } from './SignIn.jsx'
 import JobsView from './repairs/JobsView.jsx'
 import SalesHome from './repairs/SalesHome.jsx'
+import ConsignmentView from './ConsignmentView.jsx'
 import SettingsView from './SettingsView.jsx'
 import ChecklistView from './ChecklistView.jsx'
 import ManagerDashboard from './ManagerDashboard.jsx'
@@ -17,8 +18,8 @@ import WatchmakerDashboard from './WatchmakerDashboard.jsx'
 import RolePicker, { roleTitle } from './RolePicker.jsx'
 import { OPEN_ACCESS, chosenRole, chooseRole } from './supabase.js'
 
-const VIEWS = ['Dashboard', 'Bench', 'Jobs', 'Inventory', 'Parts', 'Reorder', 'History', 'Models', 'Inbox', 'Settings', 'Checklist']
-const ADMIN_ONLY = ['Dashboard', 'Inventory', 'Inbox', 'Settings', 'Checklist']
+const VIEWS = ['Dashboard', 'Bench', 'Jobs', 'Inventory', 'Consignment', 'Parts', 'Reorder', 'History', 'Models', 'Inbox', 'Settings', 'Checklist']
+const ADMIN_ONLY = ['Dashboard', 'Inventory', 'Consignment', 'Inbox', 'Settings', 'Checklist']
 
 export default function App() {
   const [session, setSession] = useState(undefined) // undefined = checking
@@ -208,6 +209,7 @@ function Workshop({ session, openRole }) {
           {view === 'Bench' && can.bench && <WatchmakerDashboard onOpenJob={id => goJobs({ id })} />}
           {view === 'Jobs' && <JobsView models={models} allParts={parts} can={can} actions={actions} userId={session.user.id} who={who} jump={jump} />}
           {view === 'Inventory' && can.edit && <InventoryView parts={list} can={can} actions={actions} userId={session.user.id} who={who} />}
+          {view === 'Consignment' && can.edit && <ConsignmentView actions={actions} who={who} />}
           {view === 'Parts' && (
             <PartsView parts={list} allParts={parts} models={models} can={can} actions={actions} who={who}
               modelFilter={modelFilter} setModelFilter={setModelFilter} />

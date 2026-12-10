@@ -330,3 +330,20 @@ export function edgeKind(rmc, desc, part) {
   if (/BRACELET|^BRA\b/.test(t)) return 'Bracelet'
   return null
 }
+
+// ---- Consignment overview (Richard, 2026-12-10, migration 056) ----
+// Words from the CONSIGNMENT sheet of JVA's "Consignment Overview Template.xlsx"
+export const CONSIGN_PICKUP_NOTE = '*Completion of this section confirms that the client has picked up their item and it is no longer at J. Vair. Additionally, completion indicates that the client has inspected his item and has no concerns.*'
+export const CONSIGN_STATUSES = ['Active', 'Sold', 'Returned']
+const cnum = v => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v))
+// J. Vair commission = sale amount × rate %; consignor's cheque = sale amount − commission. A typed amount wins over the calculation.
+export function consignmentTotals(d = {}) {
+  const sale = cnum(d.sale_amount), rate = cnum(d.commission_rate)
+  const calcCom = sale != null && rate != null ? Math.round(sale * rate) / 100 : null
+  const commission = cnum(d.commission_total) ?? calcCom
+  const calcCons = sale != null && commission != null ? Math.round((sale - commission) * 100) / 100 : null
+  const consignor = cnum(d.consignor_total) ?? calcCons
+  return { commission: commission ?? '', consignor: consignor ?? '', calcCom, calcCons }
+}
+// Status follows the sheet: returned once the client has picked the item up, sold once a sale is recorded
+export const consignmentStatus = d => (d.pickup_date || d.received_on ? 'Returned' : d.sale_date || cnum(d.sale_amount) != null || d.sold_to ? 'Sold' : 'Active')

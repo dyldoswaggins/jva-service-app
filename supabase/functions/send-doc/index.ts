@@ -6,7 +6,7 @@
 //          SERVICE_MANAGER_EMAIL (where documents go).
 import nodemailer from "npm:nodemailer@6";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { intakeClientMail, intakeStaffMail, serviceOverviewMail } from "../_shared/intakeMail.ts";
+import { consignmentMail, intakeClientMail, intakeStaffMail, serviceOverviewMail } from "../_shared/intakeMail.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const svc = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -56,6 +56,27 @@ Deno.serve(async (req) => {
     }
 
     if (!["admin", "sales"].includes(role)) return json({ error: "Only Admin or Sales can email documents" }, 403);
+
+    // { to: "consignment", consignment_id, email, pdf (base64), file_name } (Admin or Sales, Richard 2026-12-10): the Consignment
+    // Overview PDF, made in the browser, to any address typed on the consignment. Sent date and address are recorded on the record.
+    if (target === "consignment") {
+      const { consignment_id, email, pdf, file_name } = body;
+      const to = String(email || "").trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return json({ error: "Type a valid email address" }, 400);
+      if (typeof pdf !== "string" || !pdf || pdf.length > 8_000_000) return json({ error: "Missing PDF" }, 400);
+      const { data: row } = await user.from("consignments").select("id, data").eq("id", consignment_id).maybeSingle();
+      if (!row) return json({ error: "Consignment not found" }, 404);
+      const gmail = Deno.env.get("GMAIL_USER"), pass = Deno.env.get("GMAIL_APP_PASSWORD");
+      if (!gmail || !pass) return json({ error: "email isn't connected yet" }, 400);
+      const name = String(file_name || "JVA-Consignment.pdf").replace(/[^\w.-]/g, "_");
+      const m = await consignmentMail({ d: row.data || {} });
+      const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: gmail, pass } });
+      await transport.sendMail({ from: `"J. Vair Anderson Jewellers" <${gmail}>`, to, subject: m.subject, text: m.text, html: m.html,
+        attachments: [{ filename: name, content: Uint8Array.from(atob(pdf), ch => ch.charCodeAt(0)), contentType: "application/pdf" }, ...m.inline] });
+      const at = new Date().toISOString();
+      await svc.from("consignments").update({ emailed_at: at, emailed_to: to }).eq("id", row.id);
+      return json({ ok: true, to, emailed_at: at });
+    }
 
     // { to: "check" } (Admin): which email settings are filled in — yes/no only, never the values; sends nothing (Richard, 2026-11-27)
     if (target === "check") {

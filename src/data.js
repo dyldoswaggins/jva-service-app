@@ -370,6 +370,33 @@ const live = {
     }
     return data
   },
+  // Consignment overview (migration 056): Service Manager / management and Sales
+  async loadConsignments() {
+    const { data, error } = await supabase.from('consignments').select('*').order('c_at', { ascending: false }).limit(2000)
+    if (error) throw error
+    return data || []
+  },
+  async addConsignment(data = {}) {
+    const { data: row, error } = await supabase.from('consignments').insert({ data }).select().single()
+    if (error) throw error
+    return row
+  },
+  async saveConsignment(id, fields) { // fields: { data?, status?, archived_at? }
+    const { data: row, error } = await supabase.from('consignments').update(fields).eq('id', id).select().single()
+    if (error) throw error
+    return row
+  },
+  // Email the Consignment Overview PDF to any address (send-doc, J. Vair service Gmail)
+  async emailConsignment(id, blob, fileName, to) {
+    const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ''
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000))
+    const { data, error } = await supabase.functions.invoke('send-doc', { body: { to: 'consignment', consignment_id: id, email: to, pdf: btoa(bin), file_name: fileName } })
+    if (error) {
+      const msg = await error.context?.json?.().then(j => j.error).catch(() => null)
+      throw new Error(msg || error.message)
+    }
+    return data
+  },
   async emailJobDoc(docId, to = 'manager') { // to: 'manager' (service manager) | 'client' (the job's client email)
     const { data, error } = await supabase.functions.invoke('send-doc', { body: { doc_id: docId, to } })
     if (error) {

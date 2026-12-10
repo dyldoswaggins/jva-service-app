@@ -404,6 +404,18 @@ export function makeDemo() {
       const s = await load(), e = (s.edge || []).find(x => x.id === id)
       Object.assign(e, { added_at: added ? new Date().toISOString() : null, added_by_name: added ? name || null : null })
     },
+    // Mirrors consignments (migration 056)
+    async loadConsignments() { const s = await load(); return [...(s.consign || [])] },
+    async addConsignment(data = {}) {
+      const s = await load(); s.consign = s.consign || []
+      const now = new Date().toISOString(), row = { id: crypto.randomUUID(), data, status: 'Active', c_at: now, updated_at: now, archived_at: null, emailed_at: null, emailed_to: null }
+      s.consign.unshift(row); return { ...row }
+    },
+    async saveConsignment(id, fields) {
+      const s = await load(), r = (s.consign || []).find(x => x.id === id)
+      Object.assign(r, fields, { updated_at: new Date().toISOString() }); return { ...r }
+    },
+    async emailConsignment() { await new Promise(r => setTimeout(r, 400)); throw new Error('Demo mode: email is sent on the live site only') },
     async undoInvoice(id) {
       const s = await load(), inv = s.invoices.find(x => x.id === id)
       if (!inv || inv.undone) throw new Error('Already undone')

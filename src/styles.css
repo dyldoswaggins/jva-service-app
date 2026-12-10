@@ -747,3 +747,39 @@ table.imp td.tickqty input { width: 64px; min-height: 32px; font-size: 15px; fon
 .svcaddedrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line2); }
 
 .rolepicker a.card { color: inherit; text-decoration: none; cursor: pointer; }
+
+/* Consignment tab (Richard, 2026-12-10) */
+.consign { display: flex; flex-direction: column; gap: 10px; }
+.consign-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.consign-head h2 { margin: 0; font-size: 20px; }
+.consign-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.consign-tools input[type=search] { flex: 1 1 320px; min-height: 40px; padding: 6px 10px; font-size: 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.consign-tools .views { margin: 0; }
+.consign-list { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.consign-list th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--line); }
+.consign-list td { padding: 8px; border-bottom: 1px solid var(--line2); font-size: 15px; vertical-align: top; }
+.consign-list tbody tr { cursor: pointer; }
+.consign-list tbody tr:hover { background: var(--hover); }
+.consign-list .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.consign-item { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.consign-status { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--band); }
+.consign-status[data-s="Sold"] { border-color: var(--gold); color: var(--gold); }
+.consign-status[data-s="Returned"] { color: var(--muted); }
+.consign-email { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.consign-email input { min-width: 280px; min-height: 38px; padding: 6px 10px; font-size: 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.consign-box { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px 14px 14px; margin: 0; }
+.consign-box legend { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--navy); padding: 0 6px; }
+.cgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 12px; }
+.cf { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cf.wide { grid-column: 1 / -1; }
+.cf > span:first-child { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cf input, .cf textarea { width: 100%; min-height: 38px; padding: 6px 9px; font-size: 15px; font-family: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); box-sizing: border-box; }
+.cf textarea { resize: vertical; }
+.cf-money { position: relative; display: block; }
+.cf-money i { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted); }
+.cf-money input { padding-left: 20px; font-variant-numeric: tabular-nums; }
+.consign-note { font-style: italic; margin: 0 0 8px; }
+.consign-sig .sigpad { max-width: 520px; }
+.consign-sigimg { max-height: 60px; max-width: 320px; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 4px; }
+.consign-foot { margin-top: 4px; }
+@media (max-width: 800px) { .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cgrid > .cf[style] { grid-column: 1 / -1 !important; } }
