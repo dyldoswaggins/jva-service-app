@@ -37,12 +37,17 @@ export async function makeConsignmentPdf(d = {}) {
   const ink = rgb(0.08, 0.14, 0.17), grey = rgb(0.4, 0.42, 0.44), line = rgb(0.55, 0.55, 0.55), band = rgb(0.9, 0.89, 0.86), gold = rgb(0.45, 0.36, 0.2)
   const L = 40, R = 572, W = R - L, TOP = 752, BOTTOM = 40
   let page, y
+  // J.VAIR "Jewellers since 1925" colour logo, same file and crop as the Rolex receipt (Richard, 2026-12-10)
+  const LOGO_BOX = { left: 200, bottom: 660, right: 415, top: 725 }
+  let logo = null
+  try { const tpl = await PDFDocument.load(await fetch('/templates/jva-logo-2026.pdf').then(r => r.arrayBuffer())); logo = await pdf.embedPage(tpl.getPage(0), LOGO_BOX) } catch { /* logo missing: text heading only */ }
   const sigs = {}
   for (const k of ['consignor_sig', 'client_sig', 'employee_sig']) if (d[k]) { try { sigs[k] = await pdf.embedPng(dataUrlBytes(d[k])) } catch { /* not a PNG: leave the line blank */ } }
 
   const newPage = () => {
     page = pdf.addPage([612, 792]); y = TOP
-    page.drawText('J. VAIR ANDERSON', { x: L, y: y + 6, size: 8, font: bold, color: gold })
+    if (logo) { const h = 44, w = h * (LOGO_BOX.right - LOGO_BOX.left) / (LOGO_BOX.top - LOGO_BOX.bottom); page.drawPage(logo, { x: L - 4, y: y - 14, width: w, height: h }) }
+    else page.drawText('J. VAIR ANDERSON', { x: L, y: y + 6, size: 8, font: bold, color: gold })
     const t = 'CONSIGNMENT OVERVIEW', ts = 15
     page.drawText(t, { x: (612 - bold.widthOfTextAtSize(t, ts)) / 2, y: y - 12, size: ts, font: bold, color: ink })
     const sku = `EDGE SKU: ${d.edge_sku || '____________________'}`
