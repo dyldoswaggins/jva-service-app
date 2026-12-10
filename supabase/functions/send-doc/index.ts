@@ -57,25 +57,33 @@ Deno.serve(async (req) => {
 
     if (!["admin", "sales"].includes(role)) return json({ error: "Only Admin or Sales can email documents" }, 403);
 
-    // { to: "consignment", consignment_id, email, pdf (base64), file_name } (Admin or Sales, Richard 2026-12-10): the Consignment
-    // Overview PDF, made in the browser, to any address typed on the consignment. Sent date and address are recorded on the record.
+    // { to: "consignment", consignment_id, emails: [client, rep], files: [{ pdf (base64), file_name }] } (Admin or Sales, Richard
+    // 2026-12-10): the Consignment Agreement and the Consignment Overview, made in the browser, as two separate PDF attachments, to the
+    // client and the rep typed on the consignment. Sent date and addresses are recorded on the record. (Old form: email + pdf + file_name.)
     if (target === "consignment") {
-      const { consignment_id, email, pdf, file_name } = body;
-      const to = String(email || "").trim();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return json({ error: "Type a valid email address" }, 400);
-      if (typeof pdf !== "string" || !pdf || pdf.length > 8_000_000) return json({ error: "Missing PDF" }, 400);
+      const { consignment_id } = body;
+      const ok = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+      const emails = (Array.isArray(body.emails) ? body.emails : [body.email]).map((e: unknown) => String(e || "").trim()).filter(Boolean);
+      if (!emails.length || emails.length > 4 || !emails.every(ok)) return json({ error: "Check the email addresses" }, 400);
+      const files = Array.isArray(body.files) ? body.files : [{ pdf: body.pdf, file_name: body.file_name }];
+      if (!files.length || files.length > 4 || files.some((f: any) => typeof f?.pdf !== "string" || !f.pdf || f.pdf.length > 8_000_000)) return json({ error: "Missing PDF" }, 400);
       const { data: row } = await user.from("consignments").select("id, data").eq("id", consignment_id).maybeSingle();
       if (!row) return json({ error: "Consignment not found" }, 404);
       const gmail = Deno.env.get("GMAIL_USER"), pass = Deno.env.get("GMAIL_APP_PASSWORD");
       if (!gmail || !pass) return json({ error: "email isn't connected yet" }, 400);
-      const name = String(file_name || "JVA-Consignment.pdf").replace(/[^\w.-]/g, "_");
-      const m = await consignmentMail({ d: row.data || {} });
+      const attachments = files.map((f: any) => ({ filename: String(f.file_name || "JVA-Consignment.pdf").replace(/[^\w.-]/g, "_"),
+        content: Uint8Array.from(atob(f.pdf), ch => ch.charCodeAt(0)), contentType: "application/pdf" }));
+      const m = await consignmentMail({ d: row.data || {}, both: files.length > 1 });
       const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: gmail, pass } });
-      await transport.sendMail({ from: `"J. Vair Anderson Jewellers" <${gmail}>`, to, subject: m.subject, text: m.text, html: m.html,
-        attachments: [{ filename: name, content: Uint8Array.from(atob(pdf), ch => ch.charCodeAt(0)), contentType: "application/pdf" }, ...m.inline] });
+      const sent: string[] = [], errors: string[] = [];
+      for (const to of emails) {
+        try { await transport.sendMail({ from: `"J. Vair Anderson Jewellers" <${gmail}>`, to, subject: m.subject, text: m.text, html: m.html, attachments: [...attachments, ...m.inline] }); sent.push(to) }
+        catch (e) { errors.push(`${to}: ${(e as Error).message}`) }
+      }
+      if (!sent.length) return json({ error: errors.join("; ") || "Not sent" }, 500);
       const at = new Date().toISOString();
-      await svc.from("consignments").update({ emailed_at: at, emailed_to: to }).eq("id", row.id);
-      return json({ ok: true, to, emailed_at: at });
+      await svc.from("consignments").update({ emailed_at: at, emailed_to: sent.join(", ") }).eq("id", row.id);
+      return json({ ok: true, to: sent, errors, emailed_at: at });
     }
 
     // { to: "check" } (Admin): which email settings are filled in — yes/no only, never the values; sends nothing (Richard, 2026-11-27)

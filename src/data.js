@@ -387,10 +387,12 @@ const live = {
     return row
   },
   // Email the Consignment Overview PDF to any address (send-doc, J. Vair service Gmail)
-  async emailConsignment(id, blob, fileName, to) {
-    const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ''
-    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000))
-    const { data, error } = await supabase.functions.invoke('send-doc', { body: { to: 'consignment', consignment_id: id, email: to, pdf: btoa(bin), file_name: fileName } })
+  // files: [{ blob, name }] = separate PDFs (agreement, overview); to: [client, rep] (Richard, 2026-12-10)
+  async emailConsignment(id, files, to) {
+    const b64 = async blob => { const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ''
+      for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(bin) }
+    const list = await Promise.all(files.map(async f => ({ pdf: await b64(f.blob), file_name: f.name })))
+    const { data, error } = await supabase.functions.invoke('send-doc', { body: { to: 'consignment', consignment_id: id, emails: to, files: list } })
     if (error) {
       const msg = await error.context?.json?.().then(j => j.error).catch(() => null)
       throw new Error(msg || error.message)

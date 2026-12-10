@@ -798,3 +798,21 @@ table.imp td.tickqty input { width: 64px; min-height: 32px; font-size: 15px; fon
 .consign-list th { font-size: 14px; color: var(--fg); }
 .consign-list td { font-size: 16px; }
 .consign-tools input[type=search] { font-size: 17px; min-height: 44px; }
+.consign-tabs { margin: 0; }
+.consign-tabs button { font-size: 16px; padding: 10px 16px; }
+.consign-terms p, p.consign-terms { font-size: 16px; line-height: 1.5; margin: 0 0 10px; color: var(--fg); }
+.consign-items { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.consign-items th { text-align: left; font-size: 15px; padding: 6px; border-bottom: 1px solid var(--line); }
+.consign-items td { padding: 6px; vertical-align: top; border-bottom: 1px solid var(--line2); }
+.consign-items td:first-child { width: 38%; }
+.consign-items textarea, .consign-items input { width: 100%; box-sizing: border-box; font-size: 17px; font-family: inherit; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); min-height: 44px; }
+.consign-items .cf-money input { padding-left: 20px; }
+.consign-items .consign-sig > span:first-child { display: none; }
+.consign-docs { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line2); }
+.consign-docs b { font-size: 16px; }
+.consign-email .cf { flex: 1 1 240px; }
+.consign-email { align-items: flex-end; }
+.consign-items td:nth-child(2), .consign-items td:nth-child(3) { min-width: 130px; }
+.consign-items td:nth-child(4) { min-width: 150px; }
+.consign-box:has(.consign-items) { overflow-x: auto; }
+.consign-items td:first-child { min-width: 220px; }

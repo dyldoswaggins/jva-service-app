@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from './data.js'
-import { CONSIGN_PICKUP_NOTE, CONSIGN_STATUSES, consignmentStatus, consignmentTotals } from './rules.js'
+import { CONSIGN_AGREEMENT, CONSIGN_PICKUP_NOTE, CONSIGN_STATUSES, consignAuto, consignmentStatus, consignmentTotals } from './rules.js'
+import { agreementFileName, makeAgreementPdf } from './docs/consignmentAgreement.js'
 import { consignmentFileName, makeConsignmentPdf } from './docs/consignment.js'
 import SignaturePad from './repairs/SignaturePad.jsx'
 
@@ -33,7 +34,7 @@ export default function ConsignmentView({ actions, who }) {
 
   const add = async () => {
     setMsg('')
-    try { const r = await api.addConsignment({ intake_date: today() }); setRows(rs => [r, ...rs]); setOpenId(r.id); setShow('Active') } catch (e) { setMsg(e.message) }
+    try { const r = await api.addConsignment({ intake_date: today(), commission_rate: CONSIGN_AGREEMENT.defaultRate, items: [{}] }); setRows(rs => [r, ...rs]); setOpenId(r.id); setShow('Active') } catch (e) { setMsg(e.message) }
   }
 
   if (open) return <ConsignmentSheet key={open.id} row={open} put={put} actions={actions} who={who} onBack={() => setOpenId(null)} />
@@ -62,7 +63,7 @@ export default function ConsignmentView({ actions, who }) {
               <tr key={r.id} onClick={() => setOpenId(r.id)} tabIndex={0} onKeyDown={e => e.key === 'Enter' && setOpenId(r.id)}>
                 <td className="num">{d.edge_sku || '–'}</td>
                 <td>{[d.consignor, d.edge_no].filter(Boolean).join(' · ') || <span className="msg">New</span>}</td>
-                <td className="consign-item">{d.item || ''}</td>
+                <td className="consign-item">{d.item || consignAuto(d).item}</td>
                 <td className="num">{mdy(d.intake_date)}</td>
                 <td className="num">{money(d.sale_amount || d.initial_price)}</td>
                 <td><span className="consign-status" data-s={r.status}>{r.archived_at ? 'Archived' : r.status}</span></td>
@@ -79,6 +80,9 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
   const [saved, setSaved] = useState(row.data || {})
   const [msg, setMsg] = useState('')
   const [emailTo, setEmailTo] = useState(row.data?.email || '')
+  const [repTo, setRepTo] = useState(row.data?.rep_email || '')
+  // Agreement first, then the overview (Richard, 2026-12-10): one record, the shared details typed once
+  const [tab, setTab] = useState(row.data?.customer_sig ? 'overview' : 'agreement')
   const [busy, setBusy] = useState('')
   const [signing, setSigning] = useState(null) // which signature is being drawn
 
@@ -91,13 +95,15 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
   const setNow = (k, v) => { const n = { ...d, [k]: v }; setD(n); persist(n) }
 
   const t = consignmentTotals(d)
+  const auto = consignAuto(d)
+  const val = k => d[k] ?? (k in auto ? auto[k] : '')
   const F = ({ k, label, type = 'text', wide, area, ph, money: m, span }) => (
     <label className={`cf${wide ? ' wide' : ''}`} style={span ? { gridColumn: `span ${span}` } : undefined}>
       <span>{label}</span>
-      {area ? <textarea rows={area} value={d[k] ?? ''} placeholder={ph} onChange={e => set(k, e.target.value)} onBlur={commit} />
+      {area ? <textarea rows={area} value={val(k)} placeholder={ph} onChange={e => set(k, e.target.value)} onBlur={commit} />
         : <span className={m ? 'cf-money' : undefined}>
             {m && <i>$</i>}
-            <input type={type} inputMode={m ? 'decimal' : undefined} value={d[k] ?? ''} placeholder={ph} onChange={e => set(k, m ? e.target.value.replace(/[^\d.]/g, '') : e.target.value)} onBlur={commit}
+            <input type={type} inputMode={m ? 'decimal' : undefined} value={val(k)} placeholder={ph} onChange={e => set(k, m ? e.target.value.replace(/[^\d.]/g, '') : e.target.value)} onBlur={commit}
               onKeyDown={e => e.key === 'Enter' && !area && e.currentTarget.blur()} />
           </span>}
     </label>
@@ -105,27 +111,31 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
   // Called as a function (not <F/>) so inputs keep focus while typing
   const f = p => F(p)
 
-  const pdf = () => makeConsignmentPdf(d)
-  const download = async () => {
-    const url = URL.createObjectURL(await pdf()), a = document.createElement('a')
-    a.href = url; a.download = consignmentFileName(d); a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000)
+  // Two separate documents (Richard, 2026-12-10): printed, downloaded and emailed apart
+  const DOCS = { agreement: { make: () => makeAgreementPdf(d), name: () => agreementFileName(d), title: 'Consignment Agreement' },
+    overview: { make: () => makeConsignmentPdf(d), name: () => consignmentFileName(d), title: 'Consignment Overview' } }
+  const download = async which => {
+    const url = URL.createObjectURL(await DOCS[which].make()), a = document.createElement('a')
+    a.href = url; a.download = DOCS[which].name(); a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000)
   }
-  const print = async () => {
-    const url = URL.createObjectURL(await pdf())
+  const print = async which => {
+    const url = URL.createObjectURL(await DOCS[which].make())
     if ('ontouchend' in document) return window.open(url, '_blank')
     const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0'; fr.src = url
     fr.onload = () => { try { fr.contentWindow.print() } catch { window.open(url, '_blank') } }
     document.body.appendChild(fr)
   }
   const email = async () => {
-    const to = emailTo.trim()
-    if (!okEmail(to)) return setMsg('Type a valid email address')
+    const to = [emailTo.trim(), repTo.trim()].filter(Boolean)
+    if (!to.length) return setMsg('Type the client or rep email')
+    if (!to.every(okEmail)) return setMsg('Check the email addresses')
     setBusy('email'); setMsg('')
     try {
-      await persist(d)
-      const r = await api.emailConsignment(row.id, await pdf(), consignmentFileName(d), to)
-      put({ ...row, data: d, status: consignmentStatus(d), emailed_at: r?.emailed_at || new Date().toISOString(), emailed_to: to })
-      actions.say(`Consignment Overview emailed to ${to}`)
+      const n = { ...d, rep_email: repTo.trim() || null }; setD(n); await persist(n)
+      const files = [{ blob: await makeAgreementPdf(n), name: agreementFileName(n) }, { blob: await makeConsignmentPdf(n), name: consignmentFileName(n) }]
+      const r = await api.emailConsignment(row.id, files, to)
+      put({ ...row, data: n, status: consignmentStatus(n), emailed_at: r?.emailed_at || new Date().toISOString(), emailed_to: to.join(', ') })
+      actions.say(`Agreement and overview emailed to ${to.join(' and ')}`)
     } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }
   const archive = async on => {
@@ -136,6 +146,24 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
     } catch (e) { setMsg(e.message) }
   }
 
+  const SigBox = ({ id, label, value, onSet }) => (
+    <div className="cf wide consign-sig">
+      <span>{label}</span>
+      {signing === id ? (
+        <>
+          <SignaturePad label="Sign here with a finger" onChange={b => { if (b) onSet(bytesToDataUrl(b)) }} />
+          <div className="actions"><button type="button" className="btn" onClick={() => setSigning(null)}>Done</button></div>
+        </>
+      ) : value ? (
+        <div className="actions"><img src={value} alt={label} className="consign-sigimg" />
+          <button type="button" className="btn" onClick={() => { const before = value; onSet(null); actions.say(`${label} cleared`, () => onSet(before)) }}>Clear</button></div>
+      ) : (
+        <div className="actions"><button type="button" className="btn" onClick={() => setSigning(id)}>Sign on screen</button><span className="msg">or sign the printed copy</span></div>
+      )}
+    </div>
+  )
+  const items = d.items?.length ? d.items : [{}]
+  const setItem = (i, k, v, now) => { const list = items.map((x, j) => (j === i ? { ...x, [k]: v } : x)); const n = { ...d, items: list }; setD(n); if (now) persist(n) }
   const Sig = ({ k, label }) => (
     <div className="cf wide consign-sig">
       <span>{label}</span>
@@ -157,10 +185,75 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
     <section className="consign">
       <div className="consign-head">
         <button type="button" className="btn backbtn" onClick={() => { commit(); onBack() }}>← Consignments</button>
-        <h2>Consignment overview</h2>
+        <h2>{tab === 'agreement' ? 'Consignment agreement' : 'Consignment overview'}</h2>
         <span className="consign-status" data-s={row.status}>{row.archived_at ? 'Archived' : row.status}</span>
       </div>
+      <div className="views consign-tabs">
+        <button type="button" aria-pressed={tab === 'agreement'} onClick={() => { commit(); setTab('agreement') }}>1 · Consignment agreement{d.customer_sig ? ' ✓' : ''}</button>
+        <button type="button" aria-pressed={tab === 'overview'} onClick={() => { commit(); setTab('overview') }}>2 · Consignment overview</button>
+      </div>
       {msg && <p className="msg warn">{msg}</p>}
+
+      {tab === 'agreement' && <>
+      <fieldset className="consign-box">
+        <legend>Consignor</legend>
+        <div className="cgrid">
+          {f({ k: 'consignor', label: 'Name', span: 3 })}
+          {f({ k: 'intake_date', label: 'Date', type: 'date' })}
+          {f({ k: 'edge_no', label: 'Receipt #' })}
+          {f({ k: 'address', label: 'Address', wide: true })}
+          {f({ k: 'phone', label: 'Telephone', type: 'tel' })}
+          {f({ k: 'email', label: 'Email', type: 'email', span: 2 })}
+          {f({ k: 'commission_rate', label: 'Commission fee (%)', ph: CONSIGN_AGREEMENT.defaultRate })}
+        </div>
+        <p className="msg">Typed once: these fill the consignment overview too.</p>
+      </fieldset>
+
+      <fieldset className="consign-box">
+        <legend>Terms and conditions</legend>
+        <div className="consign-terms">
+          <p>{CONSIGN_AGREEMENT.intro}</p>
+          {CONSIGN_AGREEMENT.clauses(d.commission_rate).map(c => <p key={c.slice(0, 3)}>{c}</p>)}
+          <p>{CONSIGN_AGREEMENT.confirm}</p>
+        </div>
+        <div className="cgrid">{SigBox({ id: 'customer_sig', label: "Customer's signature", value: d.customer_sig, onSet: v => setNow('customer_sig', v) })}</div>
+      </fieldset>
+
+      <fieldset className="consign-box">
+        <legend>Consignment list</legend>
+        <table className="consign-items">
+          <thead><tr><th>Item description</th><th>List sale price</th><th>Minimum acceptable price</th><th>Consignor's initial</th><th /></tr></thead>
+          <tbody>
+            {items.map((it, i) => (
+              <tr key={i}>
+                <td><textarea rows={3} value={it.desc || ''} onChange={e => setItem(i, 'desc', e.target.value)} onBlur={commit} /></td>
+                <td><span className="cf-money"><i>$</i><input inputMode="decimal" value={it.list || ''} onChange={e => setItem(i, 'list', e.target.value.replace(/[^\d.]/g, ''))} onBlur={commit} /></span></td>
+                <td><span className="cf-money"><i>$</i><input inputMode="decimal" value={it.min || ''} onChange={e => setItem(i, 'min', e.target.value.replace(/[^\d.]/g, ''))} onBlur={commit} /></span></td>
+                <td>{SigBox({ id: 'init' + i, label: 'Initial', value: it.initial, onSet: v => setItem(i, 'initial', v, true) })}</td>
+                <td>{items.length > 1 && <button type="button" className="btn" onClick={() => { const n = { ...d, items: items.filter((_, j) => j !== i) }; setD(n); persist(n); actions.say('Item removed', () => { setD(d); persist(d) }) }}>Remove</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {items.length < CONSIGN_AGREEMENT.listRows && <div className="actions"><button type="button" className="btn" onClick={() => { const n = { ...d, items: [...items, {}] }; setD(n); persist(n) }}>+ Add item</button></div>}
+        <div className="cgrid">
+          {f({ k: 'received_by', label: 'Received by (for JVA)', span: 2 })}
+          {SigBox({ id: 'received_sig', label: 'Received by: signature', value: d.received_sig, onSet: v => setNow('received_sig', v) })}
+        </div>
+      </fieldset>
+
+      <fieldset className="consign-box">
+        <legend>Retrieval acknowledgment</legend>
+        <p className="consign-terms">{CONSIGN_AGREEMENT.retrieval}</p>
+        <div className="cgrid">
+          {f({ k: 'retrieval_date', label: 'Date retrieved', type: 'date' })}
+          {SigBox({ id: 'retrieval_sig', label: "Customer's signature", value: d.retrieval_sig, onSet: v => setNow('retrieval_sig', v) })}
+        </div>
+      </fieldset>
+      <div className="actions"><span className="grow" /><button type="button" className="btn solid big" onClick={() => { commit(); setTab('overview'); window.scrollTo(0, 0) }}>Next: Consignment overview →</button></div>
+      </>}
+
+      {tab === 'overview' && <>
 
       <fieldset className="consign-box">
         <legend>Consignor</legend>
@@ -247,16 +340,26 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
         </div>
       </fieldset>
 
+      </>}
+
       {/* PDF and email at the bottom, after the form is filled in (Richard, 2026-12-10) */}
       <div className="consign-send">
-        <div className="consign-email">
-          <input type="email" placeholder="Email address" value={emailTo} onChange={e => setEmailTo(e.target.value)} />
-          <button type="button" className="btn solid" disabled={busy === 'email'} onClick={email}>{busy === 'email' ? 'Sending…' : 'Email PDF'}</button>
-          {d.email && emailTo !== d.email && <button type="button" className="btn" onClick={() => setEmailTo(d.email)}>Use consignor's email</button>}
-          <span className="grow" />
-          <button type="button" className="btn" onClick={print}>Print / Save as PDF</button>
-          <button type="button" className="btn" onClick={download}>Download PDF</button>
+        <div className="consign-docs">
+          {['agreement', 'overview'].map(k => (
+            <div key={k} className="actions">
+              <b>{DOCS[k].title}</b><span className="grow" />
+              <button type="button" className="btn" onClick={() => print(k)}>Print / Save as PDF</button>
+              <button type="button" className="btn" onClick={() => download(k)}>Download PDF</button>
+            </div>
+          ))}
         </div>
+        <div className="consign-email">
+          <label className="cf"><span>Client email</span><input type="email" placeholder="Client email" value={emailTo} onChange={e => setEmailTo(e.target.value)} /></label>
+          <label className="cf"><span>Rep email</span><input type="email" placeholder="name@jvairanderson.com" value={repTo} onChange={e => setRepTo(e.target.value)} /></label>
+          <button type="button" className="btn solid" disabled={busy === 'email'} onClick={email}>{busy === 'email' ? 'Sending…' : 'Email both documents'}</button>
+          {d.email && emailTo !== d.email && <button type="button" className="btn" onClick={() => setEmailTo(d.email)}>Use consignor's email</button>}
+        </div>
+        <span className="msg">The agreement and the overview go as two separate PDFs.</span>
         {row.emailed_at && <span className="msg">Last emailed {new Date(row.emailed_at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })} to {row.emailed_to}</span>}
         {msg && <p className="msg warn">{msg}</p>}
       </div>

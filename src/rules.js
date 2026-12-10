@@ -347,3 +347,30 @@ export function consignmentTotals(d = {}) {
 }
 // Status follows the sheet: returned once the client has picked the item up, sold once a sale is recorded
 export const consignmentStatus = d => (d.pickup_date || d.received_on ? 'Returned' : d.sale_date || cnum(d.sale_amount) != null || d.sold_to ? 'Sold' : 'Active')
+
+// ---- Consignment agreement (Richard, 2026-12-10): JVA's paper "Consignment Agreement" + "Consignment List", word for word.
+// Signed first; its details are the same fields as the Consignment Overview (one record), so they fill the overview by themselves.
+export const CONSIGN_AGREEMENT = {
+  intro: 'On the following terms and conditions, I hereby appoint J Vair Anderson Jewellers Ltd. ("JVA") as my agent and authorize JVA to sell the item (the "item") described on the attached consignment list. This appointment and authorization shall remain in force until the item sells or I retrieve the item.',
+  clauses: rate => [
+    '1. JVA will offer the item for sale at the list price provided and is authorized to accept offers at or above the minimum acceptable price.',
+    '2. I understand that the item may be displayed for sale after these terms and conditions have been signed and any necessary repair work has been paid for in full.',
+    '3. I may retrieve the item at any time before its sale, provided that all repair and professional fees have been paid in full and I agree that I will retrieve the item within thirty (30) days of a request from JVA.',
+    '4. To retrieve the item, I must present government-issued photo identification.',
+    `5. I agree to pay JVA a ${rate || '____'}% commission fee which will be deducted from the sale price of the item. The shipping charges and any charges associated with the payment method used by the buyer (credit card, paypal) will be deducted from my proceeds of the sale.`,
+    '6. The liability of JVA in respect of the item, including any loss or damage to the item, howsoever caused, will in no event exceed 75% of the list sale price.',
+  ],
+  confirm: 'I confirm that I have read and that I understand the above, and the agreement meets with my approval.',
+  retrievalTitle: 'Retrieval Acknowledgment:',
+  retrieval: 'I acknowledge that I have retrieved the Item in good order and that this consignment agreement has been terminated.',
+  footer: ['409 – 3rd Street SW, Calgary AB T2P 4Z2', '(403) 266-1669 – info@jvairanderson.com'],
+  listRows: 7, // rows on the paper Consignment List
+  defaultRate: '25',
+}
+// The overview's Item description and Initial pricing follow the consignment list until typed over on the overview
+export function consignAuto(d = {}) {
+  const items = (d.items || []).filter(i => i && (i.desc || i.list))
+  const prices = items.map(i => cnum(i.list)).filter(v => v != null)
+  return { item: items.map(i => i.desc).filter(Boolean).join('\n'), initial_price: prices.length ? String(prices.reduce((a, b) => a + b, 0)) : '' }
+}
+export const withConsignAuto = d => { const a = consignAuto(d); return { ...d, item: d.item ?? a.item, initial_price: d.initial_price ?? a.initial_price } }

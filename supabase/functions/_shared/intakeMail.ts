@@ -135,16 +135,17 @@ ${SIG_HTML(logoSize(img))}</div>`;
 
 // ---- Consignment Overview (Richard, 2026-12-10): the PDF to any address typed on the consignment ----
 // Subject: DO NOT REPLY – Consignment Overview, <Edge SKU or Edge #>, <item>
-export async function consignmentMail({ d }: { d: any }) {
+export async function consignmentMail({ d, both = false }: { d: any; both?: boolean }) {
+  const title = both ? "Consignment Agreement and Overview" : "Consignment Overview";
   const ref = [d.edge_sku && `SKU ${d.edge_sku}`, d.edge_no && `Edge # ${d.edge_no}`].filter(Boolean).join(" · ");
-  const item = String(d.item || "").split(/\r?\n/)[0].slice(0, 80);
-  const subject = `${NO_REPLY} – Consignment Overview` + [ref, item].filter(Boolean).map(x => ", " + x).join("");
+  const item = String(d.item || (d.items || []).map((i: any) => i?.desc).filter(Boolean).join(", ") || "").split(/\r?\n/)[0].slice(0, 80);
+  const subject = `${NO_REPLY} – ${title}` + [ref, item].filter(Boolean).map(x => ", " + x).join("");
   const rows: [string, string][] = [["Consignor", d.consignor || "—"], ...(ref ? [["Reference", ref] as [string, string]] : []), ["Item", item || "—"], ["Date", longDate(new Date())]];
-  const body = "Please find attached the Consignment Overview for the item below.";
-  const text = `Consignment Overview\n\n${body}\n\n` + rows.map(([k, v]) => `${k}: ${v}`).join("\n") + `\n\n--\n${["J. Vair Anderson Jewellers", ...SIG_LINES.slice(1)].join("\n")}\n\n${NOT_MONITORED}`;
+  const body = both ? "Please find attached the Consignment Agreement and the Consignment Overview for the item below (two separate documents)." : "Please find attached the Consignment Overview for the item below.";
+  const text = `${title}\n\n${body}\n\n` + rows.map(([k, v]) => `${k}: ${v}`).join("\n") + `\n\n--\n${["J. Vair Anderson Jewellers", ...SIG_LINES.slice(1)].join("\n")}\n\n${NOT_MONITORED}`;
   const img = await logoBytes();
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#14232b">
-<p style="font-size:16px;font-weight:bold;margin:0 0 12px">Consignment Overview</p>
+<p style="font-size:16px;font-weight:bold;margin:0 0 12px">${esc(title)}</p>
 <p style="margin:0 0 12px">${esc(body)}</p>
 <table style="border-collapse:collapse;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:3px 16px 3px 0;color:#5f6b70;white-space:nowrap">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table>
 <div style="height:20px"></div>

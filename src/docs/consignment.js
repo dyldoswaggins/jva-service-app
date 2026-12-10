@@ -1,7 +1,7 @@
 // Consignment Overview PDF (Richard, 2026-12-10): the CONSIGNMENT sheet of JVA's "Consignment Overview Template.xlsx",
 // section for section, filled from a consignment record. Letter size, one page (a second page only if text runs long).
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import { consignmentTotals, CONSIGN_PICKUP_NOTE } from '../rules.js'
+import { consignmentTotals, CONSIGN_PICKUP_NOTE, withConsignAuto } from '../rules.js'
 
 const mdy = v => { // MM/DD/YYYY on every document (Richard, 2026-12-04)
   if (!v) return ''
@@ -24,12 +24,13 @@ function wrap(text, font, size, width) {
 }
 const dataUrlBytes = u => { const b = atob(String(u).split(',')[1] || ''); return Uint8Array.from(b, c => c.charCodeAt(0)) }
 
-export function consignmentFileName(d = {}) {
+export function consignmentFileName(d = {}, kind = 'Consignment-Overview') {
   const ref = String(d.edge_sku || d.edge_no || '').replace(/[^\w-]+/g, '_')
-  return `JVA-Consignment${ref ? '-' + ref : ''}.pdf`
+  return `JVA-${kind}${ref ? '-' + ref : ''}.pdf`
 }
 
-export async function makeConsignmentPdf(d = {}) {
+export async function makeConsignmentPdf(d0 = {}) {
+  const d = withConsignAuto(d0) // item + initial pricing follow the consignment list until typed over
   const pdf = await PDFDocument.create()
   pdf.setTitle(consignmentFileName(d).replace(/\.pdf$/, ''))
   const reg = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold)
