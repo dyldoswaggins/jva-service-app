@@ -8,16 +8,29 @@ const mdy = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); 
 const money = v => (v === '' || v == null || isNaN(Number(v)) ? String(v ?? '') : '$' + Number(v).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 const dataUrlBytes = u => { const b = atob(String(u).split(',')[1] || ''); return Uint8Array.from(b, c => c.charCodeAt(0)) }
 function wrap(text, font, size, width) {
+  // Words longer than the box are broken into pieces, so nothing runs past the box edge (Richard, 2026-12-10)
   const out = []
   for (const para of String(text ?? '').split(/\r?\n/)) {
     let line = ''
-    for (const w of para.split(/\s+/).filter(Boolean)) {
+    for (let w of para.split(/\s+/).filter(Boolean)) {
+      while (font.widthOfTextAtSize(w, size) > width && w.length > 1) {
+        let n = w.length - 1; while (n > 1 && font.widthOfTextAtSize(w.slice(0, n), size) > width) n--
+        if (line) { out.push(line); line = '' }
+        out.push(w.slice(0, n)); w = w.slice(n)
+      }
       const t = line ? line + ' ' + w : w
       if (font.widthOfTextAtSize(t, size) > width && line) { out.push(line); line = w } else line = t
     }
     out.push(line)
   }
   return out
+}
+// Lines that fit in a box of height h at this size; the last kept line ends with … when text is cut
+function clipLines(lines, font, size, width, maxLines) {
+  if (lines.length <= maxLines) return lines
+  const keep = lines.slice(0, Math.max(1, maxLines)); let last = keep[keep.length - 1] + '…'
+  while (last.length > 1 && font.widthOfTextAtSize(last, size) > width) last = last.slice(0, -2) + '…'
+  keep[keep.length - 1] = last; return keep
 }
 
 export const agreementFileName = d => consignmentFileName(d, 'Consignment-Agreement')
@@ -47,7 +60,8 @@ export async function makeAgreementPdf(d = {}) {
     page.drawText(label, { x, y, size: 12, font: reg, color: ink })
     const lx = x + reg.widthOfTextAtSize(label, 12) + 3
     page.drawLine({ start: { x: lx, y: y - 2 }, end: { x: x1, y: y - 2 }, thickness: 0.6, color: ink })
-    let s = 12, v = String(value || ''); while (s > 7 && reg.widthOfTextAtSize(v, s) > x1 - lx - 4) s -= 0.5
+    let s = 12, v = String(value || '').replace(/\s*\r?\n\s*/g, ', '); while (s > 6 && reg.widthOfTextAtSize(v, s) > x1 - lx - 6) s -= 0.5
+    while (v.length > 1 && reg.widthOfTextAtSize(v, s) > x1 - lx - 6) v = v.slice(0, -2) + '…'
     if (v) page.drawText(v, { x: lx + 3, y: y + 1, size: s, font: reg, color: blue })
   }
   const sigLine = async (page, label, dataUrl, y, x1 = 360) => {
@@ -93,10 +107,13 @@ export async function makeAgreementPdf(d = {}) {
   const items = (d.items || []).slice(0, n)
   for (let i = 0; i < items.length; i++) {
     const it = items[i] || {}, ry = top - hh - i * rh
-    let s = 11, lines; for (; s >= 7; s -= 0.5) { lines = wrap(it.desc || '', reg, s, X[1] - X[0] - 8); if (lines.length * s * 1.15 <= rh - 8) break }
+    const cw = X[1] - X[0] - 8
+    let s = 11, lines; for (; s >= 6; s -= 0.5) { lines = wrap(it.desc || '', reg, s, cw); if (lines.length * s * 1.15 <= rh - 8) break }
+    if (s < 6) s = 6
+    lines = clipLines(wrap(it.desc || '', reg, s, cw), reg, s, cw, Math.floor((rh - 8) / (s * 1.15)))
     lines.forEach((t, k) => p2.drawText(t, { x: X[0] + 4, y: ry - 4 - s - k * s * 1.15, size: s, font: reg, color: blue }))
-    if (it.list !== '' && it.list != null) p2.drawText(money(it.list), { x: X[1] + 6, y: ry - 22, size: 12, font: reg, color: blue })
-    if (it.min !== '' && it.min != null) p2.drawText(money(it.min), { x: X[2] + 6, y: ry - 22, size: 12, font: reg, color: blue })
+    const price = (v, x0, x1) => { if (v === '' || v == null) return; const t = money(v); let z = 12; while (z > 6 && reg.widthOfTextAtSize(t, z) > x1 - x0 - 10) z -= 0.5; p2.drawText(t, { x: x0 + 6, y: ry - 22, size: z, font: reg, color: blue }) }
+    price(it.list, X[1], X[2]); price(it.min, X[2], X[3])
     const im = await img(it.initial)
     if (im) { const sc = Math.min((rh - 10) / im.height, (X[4] - X[3] - 8) / im.width); p2.drawImage(im, { x: X[3] + 4, y: ry - rh + 5, width: im.width * sc, height: im.height * sc }) }
   }
@@ -107,7 +124,8 @@ export async function makeAgreementPdf(d = {}) {
   p2.drawText('for JVA.', { x: 344, y: bottom - 82, size: 12, font: reg, color: ink })
   const rim = await img(d.received_sig)
   if (rim) { const s = Math.min(30 / rim.height, 150 / rim.width); p2.drawImage(rim, { x: L + 70, y: bottom - 85, width: rim.width * s, height: rim.height * s }) }
-  if (d.received_by) p2.drawText(d.received_by, { x: (rim ? L + 230 : L + 72), y: bottom - 81, size: 12, font: reg, color: blue })
+  if (d.received_by) { const x0 = rim ? L + 230 : L + 72; let z = 12, t = String(d.received_by); while (z > 6 && reg.widthOfTextAtSize(t, z) > 340 - x0 - 4) z -= 0.5
+    while (t.length > 1 && reg.widthOfTextAtSize(t, z) > 340 - x0 - 4) t = t.slice(0, -2) + '…'; p2.drawText(t, { x: x0, y: bottom - 81, size: z, font: reg, color: blue }) }
 
   const pages = pdf.getPages()
   pages.forEach((p, i) => { const t = `${agreementFileName(d)} · page ${i + 1} of ${pages.length}`; p.drawText(t, { x: R - reg.widthOfTextAtSize(t, 7), y: 22, size: 7, font: reg, color: grey }) })

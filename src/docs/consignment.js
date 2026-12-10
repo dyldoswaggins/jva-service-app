@@ -11,16 +11,29 @@ const mdy = v => { // MM/DD/YYYY on every document (Richard, 2026-12-04)
 const money = v => (v === '' || v == null || isNaN(Number(v)) ? String(v ?? '') : '$' + Number(v).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 
 function wrap(text, font, size, width) {
+  // Words longer than the box are broken into pieces, so nothing runs past the box edge (Richard, 2026-12-10)
   const out = []
   for (const para of String(text ?? '').split(/\r?\n/)) {
     let line = ''
-    for (const w of para.split(/\s+/).filter(Boolean)) {
+    for (let w of para.split(/\s+/).filter(Boolean)) {
+      while (font.widthOfTextAtSize(w, size) > width && w.length > 1) {
+        let n = w.length - 1; while (n > 1 && font.widthOfTextAtSize(w.slice(0, n), size) > width) n--
+        if (line) { out.push(line); line = '' }
+        out.push(w.slice(0, n)); w = w.slice(n)
+      }
       const t = line ? line + ' ' + w : w
       if (font.widthOfTextAtSize(t, size) > width && line) { out.push(line); line = w } else line = t
     }
     out.push(line)
   }
   return out
+}
+// Lines that fit in a box of height h at this size; the last kept line ends with … when text is cut
+export function clipLines(lines, font, size, width, maxLines) {
+  if (lines.length <= maxLines) return lines
+  const keep = lines.slice(0, Math.max(1, maxLines)); let last = keep[keep.length - 1] + '…'
+  while (last.length > 1 && font.widthOfTextAtSize(last, size) > width) last = last.slice(0, -2) + '…'
+  keep[keep.length - 1] = last; return keep
 }
 const dataUrlBytes = u => { const b = atob(String(u).split(',')[1] || ''); return Uint8Array.from(b, c => c.charCodeAt(0)) }
 
@@ -70,7 +83,9 @@ export async function makeConsignmentPdf(d0 = {}) {
     const text = m ? money(value) : String(value ?? '')
     if (!text) return
     let size = 10, lines
-    for (; size >= 6; size -= 0.5) { lines = wrap(text, reg, size, cw - 8); if (lines.length * size * 1.15 <= h - 10) break }
+    for (; size >= 5; size -= 0.5) { lines = wrap(text, reg, size, cw - 8); if (lines.length * size * 1.15 <= h - 10) break }
+    if (size < 5) size = 5
+    lines = clipLines(wrap(text, reg, size, cw - 8), reg, size, cw - 8, Math.floor((h - 10) / (size * 1.15)))
     lines.forEach((t, i) => page.drawText(t, { x: x + 4, y: y - 9.5 - size * 0.9 - i * size * 1.15, size, font: reg, color: ink }))
   }
   const row = (h, cells) => { need(h); for (const c of cells) cell(c[0], c[1], h, c[2], c[3], c[4]); y -= h }
