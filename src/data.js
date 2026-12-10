@@ -79,6 +79,21 @@ const live = {
     if (error) throw error
     return data
   },
+  // Bracelets, links, straps, clasps to key into The Edge (migration 055)
+  async recordEdgeItems(docId, items) {
+    const { data, error } = await supabase.rpc('record_edge_items', { p_doc: docId, p_items: items })
+    if (error) throw error
+    return data
+  },
+  async loadEdgeItems() {
+    const { data, error } = await supabase.from('edge_items').select('*, invoices(undone)').order('at', { ascending: false }).limit(1000)
+    if (error) throw error
+    return (data || []).filter(x => x.added_at || !x.invoices?.undone)
+  },
+  async setEdgeAdded(id, added, name) {
+    const { error } = await supabase.rpc('set_edge_added', { p_id: id, p_added: added, p_name: name || null })
+    if (error) throw error
+  },
   async receiptMatches(docType, lines) {
     const { data, error } = await supabase.rpc('receipt_matches', { p_doc_type: docType, p_lines: lines })
     if (error) throw error

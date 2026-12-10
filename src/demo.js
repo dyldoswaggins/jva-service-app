@@ -384,6 +384,26 @@ export function makeDemo() {
     async checkEmail() { await new Promise(r => setTimeout(r, 600)); throw new Error('Demo mode: email is checked on the live site only') },
     async inboxFile(row) { return row._file },
     async updateInbox(id, fields) { const s = await load(); const r = s.inbox.find(x => x.id === id); Object.assign(r, fields) },
+    // Mirrors record_edge_items / set_edge_added (migration 055)
+    async recordEdgeItems(docId, items) {
+      const s = await load(); s.edge = s.edge || []
+      const d = s.invoices.find(x => x.id === docId); let n = 0
+      const norm = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+      for (const it of items) {
+        if (it.mrws_ref && s.edge.some(e => e.doc_id !== docId && e.mrws_ref === it.mrws_ref && norm(e.rmc) === norm(it.rmc) && !s.invoices.find(x => x.id === e.doc_id)?.undone)) continue
+        s.edge.unshift({ id: crypto.randomUUID(), doc_id: docId, doc_type: d.doc_type, doc_no: d.invoice_no, doc_date: d.date, at: new Date().toISOString(), ...it, mrws_ref: it.mrws_ref || null })
+        n++
+      }
+      return n
+    },
+    async loadEdgeItems() {
+      const s = await load()
+      return (s.edge || []).map(e => ({ ...e, invoices: { undone: !!s.invoices.find(x => x.id === e.doc_id)?.undone } })).filter(x => x.added_at || !x.invoices.undone)
+    },
+    async setEdgeAdded(id, added, name) {
+      const s = await load(), e = (s.edge || []).find(x => x.id === id)
+      Object.assign(e, { added_at: added ? new Date().toISOString() : null, added_by_name: added ? name || null : null })
+    },
     async undoInvoice(id) {
       const s = await load(), inv = s.invoices.find(x => x.id === id)
       if (!inv || inv.undone) throw new Error('Already undone')

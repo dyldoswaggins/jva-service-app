@@ -314,3 +314,19 @@ export function jobStage(j) {
   if (j.estimate_decision && !hasDoc(j, 'confirmation')) return { who: 'manager', step: 'confirm', label: 'Service manager: confirmation to send' }
   return { who: 'watchmaker', step: 'service', label: `With ${wm}: repair` }
 }
+
+// Bracelets, links, straps and clasps on a Rolex delivery also go into The Edge (retail inventory) (Richard, 2026-12-10).
+// Returns 'Bracelet' | 'Link' | 'Strap' | 'Clasp' or null. Screws, tubes, axles, pins and spring bars are workshop parts only.
+export function edgeKind(rmc, desc, part) {
+  const t = `${desc || ''} ${part?.name || ''}`.toUpperCase().trim(), r = String(rmc || '')
+  if (/SCREW|SPRING ?BAR|\bTUBE\b|\bAXLE|\bPIN\b|GASKET|^RIVET/.test(t)) return null
+  if (/^20-\d/.test(r)) return 'Bracelet'
+  if (/^21\d-/.test(r)) return 'Strap'
+  const sub = part?.cat === 'Bracelet' ? { Bracelets: 'Bracelet', Links: 'Link', Straps: 'Strap', Clasps: 'Clasp' }[part.sub] : null
+  if (sub) return sub // the part list knows best
+  if (/\bCLASP|SAFETY CATCH/.test(t)) return 'Clasp'
+  if (/STRAP|OYSTERFLEX|ALLIGATOR|CALFSKIN|LEATHER|ELASTOMER/.test(t)) return 'Strap'
+  if (/\bLINK/.test(t)) return 'Link'
+  if (/BRACELET|^BRA\b/.test(t)) return 'Bracelet'
+  return null
+}

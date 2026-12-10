@@ -21,12 +21,14 @@ export default function ManagerDashboard({ can, actions, onOpenJob, onFilter }) 
   const [statuses, setStatuses] = useState([])
   const [settings, setSettings] = useState({})
   const [err, setErr] = useState('')
+  const [edgeN, setEdgeN] = useState(0)
   const wmList = useWatchmakers()
   const load = () => api.loadJobs({ names: true }).then(setJobs).catch(e => setErr(e.message))
   useEffect(() => {
     load()
     api.loadStatuses().then(setStatuses).catch(() => {})
     api.loadSettings().then(setSettings).catch(() => {})
+    api.loadEdgeItems().then(l => setEdgeN(l.filter(x => !x.added_at).length)).catch(() => {})
     return api.subscribe({ onJob: () => load() })
   }, [])
   const kindOf = s => statuses.find(x => x.name === s)?.kind || 'open'
@@ -91,6 +93,11 @@ export default function ManagerDashboard({ can, actions, onOpenJob, onFilter }) 
         <Kpi label="Ready for pickup" value={m.pickup.length} alert={m.pickupOld.length ? `${m.pickupOld.length} over 30 days` : null} sub={m.pickupOld.length ? null : 'in the cabinet'} onClick={() => onFilter('Ready for Pickup')} />
         <Kpi label="This week" value={`${m.thisWeek.intake} in · ${m.thisWeek.done} done`} sub="since Monday" small />
       </div>
+
+      {edgeN > 0 && (
+        <div className="flagline actions"><span className="grow">{edgeN} bracelet{edgeN === 1 ? '' : 's'}, link{edgeN === 1 ? '' : 's'}, strap{edgeN === 1 ? '' : 's'} or clasp{edgeN === 1 ? '' : 's'} to add to The Edge.</span>
+          <button type="button" className="btn" onClick={() => actions.goEdge?.()}>Open the list</button></div>
+      )}
 
       {/* ---- what needs doing ---- */}
       <section className="panel">

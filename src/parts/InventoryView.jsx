@@ -7,7 +7,7 @@ import { CAT_ORDER, download, fmtTime, isCounted, isLow, locStr, minIsSet, minOf
 //  Levels · Costs · Report (export) · Job needs (parts on open jobs vs stock; what to order) · To pick (stock that arrived
 //  and was handed to a job automatically; tick when picked → the job's parts are ready).
 // parts.qty stays the only stock count; nothing here changes stock except "Take from stock" (fill_short_line).
-const SUBS = [['levels', 'Levels'], ['costs', 'Costs'], ['report', 'Report'], ['needs', 'Job needs'], ['pick', 'To pick']]
+const SUBS = [['levels', 'Levels'], ['costs', 'Costs'], ['report', 'Report'], ['needs', 'Job needs'], ['pick', 'To pick'], ['edge', 'For The Edge']]
 const FINISHED = ['Completed', 'Ready for Pickup', 'Picked up', 'Cancelled', 'Declined Service']
 
 export const jobPartsState = j => {
@@ -24,7 +24,9 @@ export default function InventoryView({ parts, can, actions, userId, who }) {
   const [jobs, setJobs] = useState(null)
   const [err, setErr] = useState('')
   const load = () => api.loadInventoryJobs().then(setJobs).catch(e => setErr(e.message))
-  useEffect(() => { load() }, [])
+  const [edge, setEdge] = useState(null)
+  const loadEdge = () => api.loadEdgeItems().then(setEdge).catch(e => setErr(e.message))
+  useEffect(() => { load(); loadEdge() }, [])
   const byId = useMemo(() => new Map(parts.map(p => [p.id, p])), [parts])
   const live = parts.filter(p => !p.archived)
   const toPickN = (jobs || []).reduce((s, j) => s + jobPartsState(j).toPick, 0)
@@ -36,7 +38,7 @@ export default function InventoryView({ parts, can, actions, userId, who }) {
       <div className="sav-tabs inv-tabs" role="tablist">
         {SUBS.map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => pick(k)}>
-            {l}{k === 'pick' && toPickN ? <b className="tag warn"> {toPickN}</b> : ''}{k === 'needs' && needN ? <b className="tag warn"> {needN}</b> : ''}
+            {l}{k === 'pick' && toPickN ? <b className="tag warn"> {toPickN}</b> : ''}{k === 'needs' && needN ? <b className="tag warn"> {needN}</b> : ''}{k === 'edge' && edge?.filter(x => !x.added_at).length ? <b className="tag warn"> {edge.filter(x => !x.added_at).length}</b> : ''}
           </button>
         ))}
       </div>
@@ -45,6 +47,7 @@ export default function InventoryView({ parts, can, actions, userId, who }) {
       {sub === 'costs' && <Costs parts={live} showCost={can.costs} />}
       {sub === 'report' && <Report parts={live} showCost={can.costs} />}
       {sub === 'needs' && <Needs jobs={jobs} byId={byId} actions={actions} reload={load} />}
+      {sub === 'edge' && <ForEdge items={edge} actions={actions} reload={loadEdge} />}
       {sub === 'pick' && <ToPick jobs={jobs} byId={byId} actions={actions} reload={load} who={who} userId={userId} />}
     </div>
   )
@@ -289,6 +292,63 @@ function ToPick({ jobs, byId, actions, reload }) {
           <WmGroups items={done} render={items => <table className="imp picktable"><tbody>{items.map(row)}</tbody></table>} />
         </details>
       )}
+    </>
+  )
+}
+
+// For The Edge (Richard, 2026-12-10, migration 055): bracelets, links, straps and clasps from applied invoices / packing lists,
+// to key into The Edge's retail inventory. Tick each one once it's in The Edge; download the list for keying or import.
+function ForEdge({ items, actions, reload }) {
+  const [show, setShow] = useState('todo')
+  const [q, setQ] = useState('')
+  if (!items) return <p className="msg">Loading…</p>
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const list = items.filter(x => (show === 'all' || (show === 'todo' ? !x.added_at : !!x.added_at))
+    && (!words.length || words.every(w => [x.rmc, x.ref, x.description, x.kind, x.mrws_ref, x.doc_no].join(' ').toLowerCase().includes(w))))
+  const todo = items.filter(x => !x.added_at).length
+  const tick = async (x, on) => {
+    try {
+      await api.setEdgeAdded(x.id, on, 'Richard'); await reload()
+      actions.say(on ? `${x.rmc} added to The Edge` : `${x.rmc}: back to the list`, on ? async () => { await api.setEdgeAdded(x.id, false); await reload() } : null)
+    } catch (e) { actions.say(e.message) }
+  }
+  const exportCsv = () => download(`JVA bracelets links straps for The Edge ${new Date().toLocaleDateString('en-CA')}.csv`, toCsv(list.map(x => ({
+    'Type': x.kind, 'Rolex part #': x.rmc, 'Ref on document': x.ref, 'Description': x.description, 'Qty': x.qty, 'Units': x.units,
+    'Unit cost (CAD)': x.unit_cost ?? '', 'MRWS #': x.mrws_ref || '', 'Document': `${x.doc_type === 'packing_list' ? 'Packing list' : 'Invoice'} ${x.doc_no || ''}`,
+    'Document date': x.doc_date || '', 'Added to The Edge': x.added_at ? new Date(x.added_at).toLocaleDateString('en-CA') : '',
+  }))))
+  return (
+    <>
+      <p className="msg">Bracelets, links, straps and clasps from applied invoices and packing lists. They are already in the app's stock; key each one into The Edge, then tick it. {todo ? `${todo} still to add.` : 'All added. ✓'}</p>
+      <div className="actions">
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search part #, description, MRWS #, document" style={{ flex: 1, minWidth: 220 }} />
+        <div className="chips small">
+          {[['todo', 'To add'], ['done', 'Added'], ['all', 'All']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={show === k} onClick={() => setShow(k)}>{l}</button>)}
+        </div>
+        <button type="button" className="btn solid" onClick={exportCsv} disabled={!list.length}>Download list (Excel)</button>
+      </div>
+      {list.length ? (
+        <div className="imp-wrap">
+          <table className="imp">
+            <thead><tr><th>In The Edge</th><th>Type</th><th>Part #</th><th>Description</th><th className="r">Units</th><th className="r">Unit cost</th><th>MRWS #</th><th>Document</th></tr></thead>
+            <tbody>
+              {list.map(x => (
+                <tr key={x.id} className={x.added_at ? 'off' : ''}>
+                  <td><label className="tog"><input type="checkbox" checked={!!x.added_at} onChange={e => tick(x, e.target.checked)} aria-label={`${x.rmc} added to The Edge`} />
+                    {x.added_at ? <span className="msg"> ✓ {fmtTime(x.added_at)}{x.added_by_name ? ` · ${x.added_by_name}` : ''}</span> : ''}</label></td>
+                  <td>{x.kind}</td>
+                  <td className="mono b">{x.rmc}</td>
+                  <td className="d" title={x.description}>{x.description}</td>
+                  <td className="r">{num(x.units ?? x.qty)}</td>
+                  <td className="r">{x.unit_cost != null ? money(x.unit_cost) : '–'}</td>
+                  <td>{x.mrws_ref || ''}</td>
+                  <td>{x.doc_type === 'packing_list' ? 'Packing list' : 'Invoice'} {x.doc_no} · {x.doc_date || ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="msg">{show === 'todo' ? 'Nothing to add to The Edge. ✓' : 'Nothing here.'}</p>}
     </>
   )
 }

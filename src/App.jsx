@@ -147,6 +147,7 @@ function Workshop({ session, openRole }) {
       },
       showModel(id) { setModelFilter(id); setView('Parts') },
       goInbox() { setView('Inbox') },
+      goEdge() { try { localStorage.setItem('jva.inv', 'edge') } catch { /* private mode */ } setView('Inventory') },
       say,
       async reload() {
         const d = await api.loadAll()

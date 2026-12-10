@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../data.js'
 import { toImportLines } from '../invoice.js'
-import { CATS, CAT_ORDER, STOCK_BASELINE_DATE, fmtDate, guessAbc, guessCat, invoiceCanAddStock, isCounted, money, num } from '../rules.js'
+import { CATS, CAT_ORDER, STOCK_BASELINE_DATE, edgeKind, fmtDate, guessAbc, guessCat, invoiceCanAddStock, isCounted, money, num } from '../rules.js'
 
 const tidy = s => String(s || '').replace(/\s+1$/, '').replace(/\s+/g, ' ').trim()
 export const docLabel = t => (t === 'packing_list' ? 'Packing list' : 'Invoice')
@@ -65,10 +65,21 @@ export default function ReviewDoc({ item, parsed, fileName, allParts, actions, o
           add_stock: addStock, set_cost: !isPL && setCost, ...(l.match ? {} : { new_part: l.newPart }),
         }))
       )
+      // Bracelets, links, straps and clasps also go on the list for The Edge (Richard, 2026-12-10)
+      const edge = inc.map((l, k) => ({ l, k, kind: edgeKind(l.rmc, l.desc, allParts.get(l.id)) })).filter(x => x.kind)
+      let edgeN = 0
+      if (edge.length) {
+        try {
+          edgeN = await api.recordEdgeItems(id, edge.map(({ l, k, kind }) => ({
+            line_no: lines.indexOf(l) + 1, kind, part_id: l.id, rmc: l.rmc, ref: l.ref, description: tidy(l.desc) || allParts.get(l.id)?.name || '',
+            qty: l.qty, units: l.units, unit_cost: isPL ? null : l.unitCost, mrws_ref: l.custRef || null,
+          })))
+        } catch (e) { setMsg(`Applied, but the list for The Edge wasn't saved: ${e.message}`) }
+      }
       if (item) await api.updateInbox(item.id, { status: 'applied', applied_doc: id, doc_type: docType, doc_no: docNo.trim(), doc_date: date })
       await actions.reload()
       const added = inc.filter((l, k) => addStock && !old && !(matches.lines[lines.indexOf(l)]?.stocked)).reduce((s, l) => s + l.units, 0)
-      actions.say(`${docLabel(docType)} ${docNo}: ${inc.length} lines${added ? `, +${num(added)} units` : isPL ? ', no stock change' : ', costs only'}`, async () => {
+      actions.say(`${docLabel(docType)} ${docNo}: ${inc.length} lines${added ? `, +${num(added)} units` : isPL ? ', no stock change' : ', costs only'}${edgeN ? ` · ${edgeN} to add to The Edge (Inventory → For The Edge)` : ''}`, async () => {
         const r = await api.undoInvoice(id)
         if (item) await api.updateInbox(item.id, { status: 'ready', applied_doc: null })
         await actions.reload()
@@ -118,7 +129,7 @@ export default function ReviewDoc({ item, parsed, fileName, allParts, actions, o
                   <td><input type="checkbox" checked={l.include} disabled={l.skipped} onChange={e => setLine(i, { include: e.target.checked })} aria-label={`Include ${l.ref}`} /></td>
                   <td className="mono">{l.ref}</td>
                   <td className="mono b">{l.skipped ? '' : l.rmc}</td>
-                  <td className="d" title={l.desc}>{l.desc}</td>
+                  <td className="d" title={l.desc}>{l.desc}{!l.skipped && edgeKind(l.rmc, l.desc, allParts.get(l.id)) && <b className="tag"> {edgeKind(l.rmc, l.desc, allParts.get(l.id))} · for The Edge</b>}</td>
                   <td className="r">{num(l.qty)}</td>
                   <td className="r">×{l.pack}</td>
                   <td className="r">
