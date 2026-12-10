@@ -14,7 +14,9 @@ export default function SalesHome({ models, actions, userId, me, onSignOut }) {
   const [done, setDone] = useState(null) // { pdf, doc, job }
   const [key, setKey] = useState(0)
   const [msg, setMsg] = useState('')
-  const [view, setView] = useState(() => { try { const v = localStorage.getItem('jva.salesView'); localStorage.removeItem('jva.salesView'); return v === 'consignment' ? v : 'intake' } catch { return 'intake' } }) // intake | pickup | consignment
+  // Opened from the Consignment card (Richard, 2026-12-10): consignment only, no repair intake or pickup
+  const consignOnly = (() => { try { return localStorage.getItem('jva.salesView') === 'consignment' } catch { return false } })()
+  const [view, setView] = useState(consignOnly ? 'consignment' : 'intake') // intake | pickup | consignment
   const [signing, setSigning] = useState(null) // token: the client signs the emailed forms on this iPad instead
   // After an intake, three steps are required (Richard, 2026-11-25): print the documents, print the bag label, email the service
   // manager. Leaving with "Next client" or "Sign out" before all three shows a warning first.
@@ -49,12 +51,12 @@ export default function SalesHome({ models, actions, userId, me, onSignOut }) {
   return (
     <div className="sales-home">
       <div className="sales-bar">
-        <span className="msg">{me.id ? `${me.name || me.email} · Sales` : me.name}</span>
-        <span className="views">
+        <span className="msg">{consignOnly ? 'Consignment' : me.id ? `${me.name || me.email} · Sales` : me.name}</span>
+        {!consignOnly && <span className="views">
           <button type="button" aria-pressed={view === 'intake'} onClick={() => setView('intake')}>Take in a watch</button>
           <button type="button" aria-pressed={view === 'pickup'} onClick={() => setView('pickup')}>Pickup</button>
           <button type="button" aria-pressed={view === 'consignment'} onClick={() => setView('consignment')}>Consignment</button>
-        </span>
+        </span>}
         {api.mode !== 'demo' && me.id && <ChangePassword actions={actions} />}
         <button type="button" className="btn" onClick={() => (done ? leave('signout') : onSignOut())}>{me.id ? 'Sign out' : 'Switch role'}</button>
       </div>

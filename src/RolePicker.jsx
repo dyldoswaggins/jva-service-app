@@ -18,7 +18,7 @@ export default function RolePicker({ onSignIn }) {
       </header>
       <div className="cards">
         {ROLES.map(r => (
-          <button key={r.role} type="button" className="card" onClick={() => chooseRole(r.role)}>
+          <button key={r.role} type="button" className="card" onClick={() => { try { localStorage.removeItem('jva.salesView') } catch { /* private mode */ } chooseRole(r.role) }}>
             <span className="card-title">{r.title}</span><span className="msg">{r.hint}</span>
           </button>
         ))}
