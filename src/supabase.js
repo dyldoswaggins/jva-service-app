@@ -12,6 +12,16 @@ export const ROLE_KEY = 'jva.role'
 export const chosenRole = () => { try { return localStorage.getItem(ROLE_KEY) || '' } catch { return '' } }
 export const chooseRole = r => { try { if (r) localStorage.setItem(ROLE_KEY, r); else localStorage.removeItem(ROLE_KEY) } catch { /* private mode */ } location.reload() }
 
+// "?switch" in the address (Richard, 2026-12-10): forget this device's role and open on the role picker ("Who is using this
+// device?"). For the Switch role button in the separate Appraisals app: https://watchservicejva.netlify.app/?switch
+try {
+  const q = new URLSearchParams(location.search)
+  if (q.has('switch')) {
+    localStorage.removeItem(ROLE_KEY); localStorage.removeItem('jva.salesView')
+    q.delete('switch'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash)
+  }
+} catch { /* private mode */ }
+
 export const isConfigured = Boolean(url && key)
 export const supabase = isConfigured
   ? createClient(url, key, OPEN_ACCESS && chosenRole() ? { global: { headers: { 'x-app-role': chosenRole() } } } : undefined)
