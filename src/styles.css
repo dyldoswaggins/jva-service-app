@@ -783,3 +783,5 @@ table.imp td.tickqty input { width: 64px; min-height: 32px; font-size: 15px; fon
 .consign-sigimg { max-height: 60px; max-width: 320px; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 4px; }
 .consign-foot { margin-top: 4px; }
 @media (max-width: 800px) { .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cgrid > .cf[style] { grid-column: 1 / -1 !important; } }
+
+.consign-send { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 12px 14px; }

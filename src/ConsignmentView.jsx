@@ -159,15 +159,6 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
         <button type="button" className="btn backbtn" onClick={() => { commit(); onBack() }}>← Consignments</button>
         <h2>Consignment overview</h2>
         <span className="consign-status" data-s={row.status}>{row.archived_at ? 'Archived' : row.status}</span>
-        <span className="grow" />
-        <button type="button" className="btn" onClick={print}>Print / Save as PDF</button>
-        <button type="button" className="btn" onClick={download}>Download PDF</button>
-      </div>
-      <div className="consign-email">
-        <input type="email" placeholder="Email address" value={emailTo} onChange={e => setEmailTo(e.target.value)} />
-        <button type="button" className="btn solid" disabled={busy === 'email'} onClick={email}>{busy === 'email' ? 'Sending…' : 'Email PDF'}</button>
-        {d.email && emailTo !== d.email && <button type="button" className="btn" onClick={() => setEmailTo(d.email)}>Use consignor's email</button>}
-        {row.emailed_at && <span className="msg">Last emailed {new Date(row.emailed_at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })} to {row.emailed_to}</span>}
       </div>
       {msg && <p className="msg warn">{msg}</p>}
 
@@ -256,6 +247,19 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
         </div>
       </fieldset>
 
+      {/* PDF and email at the bottom, after the form is filled in (Richard, 2026-12-10) */}
+      <div className="consign-send">
+        <div className="consign-email">
+          <input type="email" placeholder="Email address" value={emailTo} onChange={e => setEmailTo(e.target.value)} />
+          <button type="button" className="btn solid" disabled={busy === 'email'} onClick={email}>{busy === 'email' ? 'Sending…' : 'Email PDF'}</button>
+          {d.email && emailTo !== d.email && <button type="button" className="btn" onClick={() => setEmailTo(d.email)}>Use consignor's email</button>}
+          <span className="grow" />
+          <button type="button" className="btn" onClick={print}>Print / Save as PDF</button>
+          <button type="button" className="btn" onClick={download}>Download PDF</button>
+        </div>
+        {row.emailed_at && <span className="msg">Last emailed {new Date(row.emailed_at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })} to {row.emailed_to}</span>}
+        {msg && <p className="msg warn">{msg}</p>}
+      </div>
       <div className="actions consign-foot">
         <span className="msg">Status is set from the form: Sold once a sale is entered, Returned once the item is picked up.</span>
         <span className="grow" />
