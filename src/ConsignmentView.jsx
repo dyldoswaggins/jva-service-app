@@ -41,14 +41,19 @@ export default function ConsignmentView({ actions, who }) {
 
   return (
     <section className="consign">
-      <div className="consign-head">
-        <h2>Consignment</h2>
+      {/* iPad-friendly look (Richard, 2026-12-11): branded header, big touch targets, one card per consignment */}
+      <header className="consign-hero">
+        <img src="/jva-emblem.svg" alt="" className="consign-emblem" />
+        <div>
+          <span className="consign-kicker">J. Vair Anderson</span>
+          <h2>Consignment</h2>
+        </div>
         <span className="grow" />
-        <button type="button" className="btn solid" onClick={add}>+ New consignment</button>
-      </div>
+        <button type="button" className="btn solid consign-new" onClick={add}>+ New consignment</button>
+      </header>
       <div className="consign-tools">
         <input type="search" placeholder="Search consignor, Edge #, SKU, item, sold to, cheque #" value={q} onChange={e => setQ(e.target.value)} />
-        <div className="views">
+        <div className="views consign-filter">
           {[...CONSIGN_STATUSES, 'All', 'Archived'].map(s => (
             <button key={s} type="button" aria-pressed={show === s} onClick={() => setShow(s)}>{s}{counts[s] ? ` (${counts[s]})` : ''}</button>
           ))}
@@ -56,20 +61,22 @@ export default function ConsignmentView({ actions, who }) {
       </div>
       {msg && <p className="msg warn">{msg}</p>}
       {!rows ? <p className="msg">Loading…</p> : !list.length ? <p className="msg">{rows.length ? 'Nothing here.' : 'No consignments yet. Press + New consignment.'}</p> : (
-        <table className="consign-list">
-          <thead><tr><th>Edge SKU</th><th>Consignor · Edge #</th><th>Item</th><th>Intake</th><th>Price</th><th>Status</th></tr></thead>
-          <tbody>
-            {list.map(r => { const d = r.data || {}; return (
-              <tr key={r.id} onClick={() => setOpenId(r.id)} tabIndex={0} onKeyDown={e => e.key === 'Enter' && setOpenId(r.id)}>
-                <td className="num">{d.edge_sku || '–'}</td>
-                <td>{[d.consignor, d.edge_no].filter(Boolean).join(' · ') || <span className="msg">New</span>}</td>
-                <td className="consign-item">{d.item || consignAuto(d).item}</td>
-                <td className="num">{mdy(d.intake_date)}</td>
-                <td className="num">{money(d.sale_amount || d.initial_price)}</td>
-                <td><span className="consign-status" data-s={r.status}>{r.archived_at ? 'Archived' : r.status}</span></td>
-              </tr>) })}
-          </tbody>
-        </table>
+        <div className="consign-cards">
+          {list.map(r => { const d = r.data || {}, price = money(d.sale_amount || d.initial_price || consignAuto(d).initial_price), item = d.item || consignAuto(d).item; return (
+            <button type="button" key={r.id} className="consign-card" data-s={r.archived_at ? 'Archived' : r.status} onClick={() => setOpenId(r.id)}>
+              <span className="cc-top">
+                <span className="cc-name">{d.consignor || 'New consignment'}</span>
+                <span className="consign-status" data-s={r.status}>{r.archived_at ? 'Archived' : r.status}</span>
+              </span>
+              <span className="cc-item">{item || <i>No item yet</i>}</span>
+              <span className="cc-meta">
+                <span><small>Edge #</small>{d.edge_no || '–'}</span>
+                <span><small>SKU</small>{d.edge_sku || '–'}</span>
+                <span><small>{d.sale_amount ? 'Sold' : 'Price'}</small>{price || '–'}</span>
+                <span><small>Intake</small>{mdy(d.intake_date) || '–'}</span>
+              </span>
+            </button>) })}
+        </div>
       )}
     </section>
   )
@@ -186,10 +193,13 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
     <section className="consign">
       <div className="consign-head">
         <button type="button" className="btn backbtn" onClick={() => { commit(); onBack() }}>← Consignments</button>
-        <h2>{tab === 'agreement' ? 'Consignment agreement' : 'Consignment overview'}</h2>
+        <div className="consign-title">
+          <span className="consign-kicker">{d.consignor || 'New consignment'}{d.edge_no ? ` · ${d.edge_no}` : ''}</span>
+          <h2>{tab === 'agreement' ? 'Consignment agreement' : 'Consignment overview'}</h2>
+        </div>
         <span className="consign-status" data-s={row.status}>{row.archived_at ? 'Archived' : row.status}</span>
       </div>
-      <div className="views consign-tabs">
+      <div className="consign-steps">
         <button type="button" aria-pressed={tab === 'agreement'} onClick={() => { commit(); setTab('agreement') }}>1 · Consignment agreement{d.customer_sig ? ' ✓' : ''}</button>
         <button type="button" aria-pressed={tab === 'overview'} onClick={() => { commit(); setTab('overview') }}>2 · Consignment overview</button>
       </div>

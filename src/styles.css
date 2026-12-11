@@ -820,3 +820,73 @@ table.imp td.tickqty input { width: 64px; min-height: 32px; font-size: 15px; fon
 .consign-preview { margin-top: 8px; }
 .consign-preview .docs { display: flex; flex-direction: column; align-items: center; gap: 14px; background: #8a8a86; padding: 14px; border-radius: 8px; max-height: 80vh; overflow: auto; }
 .consign-preview .docpage { width: 100%; max-width: 820px; height: auto; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+
+/* ---- Consignment: pleasing, iPad-friendly (Richard, 2026-12-11) ---- */
+.consign { max-width: 1080px; width: 100%; margin: 0 auto; gap: 16px; padding-bottom: 40px; }
+.consign-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--gold); }
+.consign-emblem { width: 46px; height: 46px; }
+.consign-kicker { display: block; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.consign .consign-hero h2, .consign-title h2 { margin: 2px 0 0; font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.consign .btn { min-height: 48px; padding: 0 18px; border-radius: 10px; font-size: 16px; }
+.consign .btn.consign-new { font-size: 17px; padding: 0 22px; }
+.consign-tools { gap: 12px; }
+.consign-tools input[type=search] { min-height: 50px; border-radius: 12px; padding: 0 16px; font-size: 17px; }
+.consign-filter { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.consign-filter button { min-height: 50px; padding: 0 16px; font-size: 16px; font-weight: 600; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); }
+.consign-filter button:last-child { border-right: 0; }
+.consign-filter button[aria-pressed="true"] { background: var(--navy); color: var(--surface); }
+.consign-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.consign-card { display: flex; flex-direction: column; gap: 10px; text-align: left; padding: 16px 18px; min-height: 150px; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.consign-card:hover, .consign-card:focus-visible { box-shadow: 0 4px 18px rgba(0,0,0,.12); transform: translateY(-1px); outline: none; border-color: var(--focus); }
+.consign-card[data-s="Active"] { border-left-color: var(--navy); }
+.consign-card[data-s="Sold"] { border-left-color: var(--gold); }
+.consign-card[data-s="Returned"], .consign-card[data-s="Archived"] { border-left-color: var(--muted); opacity: .92; }
+.cc-top { display: flex; align-items: flex-start; gap: 10px; }
+.cc-name { flex: 1; font-size: 19px; font-weight: 700; line-height: 1.25; }
+.cc-item { font-size: 16px; color: var(--fg); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-item i { color: var(--muted); }
+.cc-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line2); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cc-meta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-meta small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.consign-status { font-size: 13px; padding: 4px 12px; white-space: nowrap; }
+/* form */
+.consign-head { gap: 14px; padding: 14px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--gold); position: sticky; top: 0; z-index: 5; }
+.consign-title { flex: 1; min-width: 200px; }
+.consign-title h2 { font-size: 24px; }
+.consign-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.consign-steps button { min-height: 56px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.consign-steps button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: var(--surface); }
+.consign-box { border-radius: 14px; padding: 16px 20px 20px; }
+.consign-box legend { font-size: 17px; padding: 0 8px; }
+.cgrid { gap: 14px 16px; }
+.cf input, .cf textarea, .consign-items textarea, .consign-items input, .consign-email input { min-height: 50px; border-radius: 10px; padding: 8px 12px; font-size: 17px; }
+.cf-money input, .consign-items .cf-money input { padding-left: 26px; }
+.cf-money i { left: 12px; }
+.cf input:focus, .cf textarea:focus, .consign-items textarea:focus, .consign-items input:focus, .consign-email input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.consign-terms p, p.consign-terms { font-size: 17px; line-height: 1.6; }
+.consign-terms .consign-rate { min-height: 44px; width: 72px; }
+.consign-sig .sigpad { max-width: 100%; }
+.consign-sigimg { max-height: 80px; border-radius: 8px; }
+.consign-send { border-radius: 14px; padding: 16px 20px; gap: 12px; }
+.consign-docs .actions { gap: 10px; flex-wrap: wrap; padding: 6px 0; }
+.chips.small .chip { min-height: 48px; min-width: 72px; font-size: 16px; }
+@media (max-width: 1100px) { .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cgrid > .cf[style] { grid-column: span 3 !important; } }
+@media (max-width: 820px) {
+  .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cgrid > .cf[style] { grid-column: 1 / -1 !important; }
+  .consign-cards { grid-template-columns: 1fr; }
+  .consign-filter { width: 100%; } .consign-filter button { flex: 1; padding: 0 8px; }
+  .consign-steps button { font-size: 15px; }
+  /* consignment list rows become stacked cards */
+  .consign-items thead { display: none; }
+  .consign-items, .consign-items tbody, .consign-items tr, .consign-items td { display: block; width: 100% !important; min-width: 0 !important; }
+  .consign-items tr { border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin-bottom: 10px; }
+  .consign-items td { border: 0; }
+  .consign-items td:nth-child(1)::before { content: 'Item description'; }
+  .consign-items td:nth-child(2)::before { content: 'List sale price'; }
+  .consign-items td:nth-child(3)::before { content: 'Minimum acceptable price'; }
+  .consign-items td:nth-child(4)::before { content: "Consignor's initial"; }
+  .consign-items td::before { display: block; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+}
+.cc-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.cc-meta span { overflow: visible; white-space: nowrap; }
+.consign-emblem { background: #fbfaf7; border-radius: 50%; padding: 5px; box-sizing: border-box; width: 52px; height: 52px; border: 1px solid var(--gold); }
