@@ -817,3 +817,6 @@ table.imp td.tickqty input { width: 64px; min-height: 32px; font-size: 15px; fon
 .consign-box:has(.consign-items) { overflow-x: auto; }
 .consign-items td:first-child { min-width: 220px; }
 .consign-terms .consign-rate { width: 64px; min-height: 36px; font-size: 17px; font-weight: 600; text-align: center; margin: 0 3px; padding: 2px 4px; border: 1.5px solid var(--gold); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.consign-preview { margin-top: 8px; }
+.consign-preview .docs { display: flex; flex-direction: column; align-items: center; gap: 14px; background: #8a8a86; padding: 14px; border-radius: 8px; max-height: 80vh; overflow: auto; }
+.consign-preview .docpage { width: 100%; max-width: 820px; height: auto; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }

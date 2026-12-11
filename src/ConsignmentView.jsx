@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import { api } from './data.js'
 import { CONSIGN_AGREEMENT, CONSIGN_PICKUP_NOTE, CONSIGN_STATUSES, consignAuto, consignmentStatus, consignmentTotals } from './rules.js'
 import { agreementFileName, makeAgreementPdf } from './docs/consignmentAgreement.js'
@@ -84,6 +84,7 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
   // Agreement first, then the overview (Richard, 2026-12-10): one record, the shared details typed once
   const [tab, setTab] = useState(row.data?.customer_sig ? 'overview' : 'agreement')
   const [busy, setBusy] = useState('')
+  const [view, setView] = useState(null) // which PDF is shown on screen
   const [signing, setSigning] = useState(null) // which signature is being drawn
 
   const persist = async data => {
@@ -355,10 +356,12 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
           {['agreement', 'overview'].map(k => (
             <div key={k} className="actions">
               <b>{DOCS[k].title}</b><span className="grow" />
+              <button type="button" className={`btn${view === k ? ' solid' : ''}`} aria-pressed={view === k} onClick={() => { commit(); setView(view === k ? null : k) }}>{view === k ? 'Hide PDF' : 'View PDF'}</button>
               <button type="button" className="btn" onClick={() => print(k)}>Print / Save as PDF</button>
               <button type="button" className="btn" onClick={() => download(k)}>Download PDF</button>
             </div>
           ))}
+          {view && <PdfPages key={view} make={DOCS[view].make} version={JSON.stringify(saved)} />}
         </div>
         <div className="consign-email">
           <label className="cf"><span>Client email</span><input type="email" placeholder="Client email" value={emailTo} onChange={e => setEmailTo(e.target.value)} /></label>
@@ -378,5 +381,40 @@ function ConsignmentSheet({ row, put, actions, onBack }) {
           : <button type="button" className="btn" onClick={() => archive(true)}>Archive</button>}
       </div>
     </section>
+  )
+}
+
+// The filled-in form as it prints, page by page (Richard, 2026-12-11): rebuilt from what's saved each time it changes
+function PdfPages({ make, version }) {
+  const box = useRef(null)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(true)
+  useEffect(() => {
+    let stop = false
+    setBusy(true); setErr('')
+    ;(async () => {
+      const blob = await make()
+      const pdfjs = await import('pdfjs-dist')
+      const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+      pdfjs.GlobalWorkerOptions.workerSrc = worker.default
+      const pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), verbosity: 0 }).promise
+      const pages = []
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i), v = page.getViewport({ scale: 2 })
+        const c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.className = 'docpage'
+        c.setAttribute('aria-label', `Page ${i} of ${pdf.numPages}`)
+        await page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise
+        pages.push(c)
+      }
+      if (!stop && box.current) { box.current.replaceChildren(...pages); setBusy(false) }
+    })().catch(e => { if (!stop) { setErr(e.message); setBusy(false) } })
+    return () => { stop = true }
+  }, [version]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="consign-preview">
+      {busy && <p className="msg">Preparing…</p>}
+      {err && <p className="msg warn">{err}</p>}
+      <div className="docs" ref={box} />
+    </div>
   )
 }
