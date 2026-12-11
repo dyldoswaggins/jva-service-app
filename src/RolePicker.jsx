@@ -4,7 +4,7 @@ import { chooseRole } from './supabase.js'
 export const ROLES = [
   { role: 'admin', title: 'Service Manager', hint: 'Everything: jobs, estimates, documents, parts, inbox, settings' },
   { role: 'watchmaker', title: 'Watchmaker', hint: 'Watchmaker dashboard: assessment, parts, timing, bench queue' },
-  { role: 'sales', title: 'Sales', hint: 'Client intake on the iPad, pickup and consignment' },
+  { role: 'sales', title: 'Sales', hint: 'Client intake on the iPad and pickup' },
 ]
 export const APPRAISALS_URL = 'https://jva-appraisals.netlify.app'
 export const roleTitle = r => ROLES.find(x => x.role === r)?.title || 'View only'

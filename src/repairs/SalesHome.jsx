@@ -55,7 +55,6 @@ export default function SalesHome({ models, actions, userId, me, onSignOut }) {
         {!consignOnly && <span className="views">
           <button type="button" aria-pressed={view === 'intake'} onClick={() => setView('intake')}>Take in a watch</button>
           <button type="button" aria-pressed={view === 'pickup'} onClick={() => setView('pickup')}>Pickup</button>
-          <button type="button" aria-pressed={view === 'consignment'} onClick={() => setView('consignment')}>Consignment</button>
         </span>}
         {api.mode !== 'demo' && me.id && <ChangePassword actions={actions} />}
         <button type="button" className="btn" onClick={() => (done ? leave('signout') : onSignOut())}>{me.id ? 'Sign out' : 'Switch role'}</button>
